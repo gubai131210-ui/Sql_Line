@@ -1,0 +1,1544 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>偏心 X/Y 算法原理 — 投影从何而来</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <style>
+    :root {
+      --bg: #0f1419;
+      --panel: #1a2332;
+      --text: #e8eef4;
+      --muted: #8fa3b8;
+      --accent: #3d9cf5;
+      --accent2: #f59e42;
+      --green: #34d399;
+      --grid: #2a3544;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+    }
+    header {
+      padding: 1.2rem 1.5rem;
+      border-bottom: 1px solid var(--grid);
+      background: linear-gradient(135deg, #1a2332 0%, #0f1419 100%);
+    }
+    header h1 { margin: 0 0 0.3rem; font-size: 1.35rem; }
+    header p { margin: 0; color: var(--muted); font-size: 0.92rem; }
+    main { max-width: 1320px; margin: 0 auto; padding: 1rem 1.5rem 3rem; }
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 1rem;
+    }
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    section {
+      background: var(--panel);
+      border-radius: 10px;
+      padding: 1rem 1.2rem;
+      margin-bottom: 1rem;
+      border: 1px solid var(--grid);
+    }
+    section h2 {
+      margin: 0 0 0.75rem;
+      font-size: 1.05rem;
+      color: var(--accent);
+    }
+    section h3 {
+      margin: 1rem 0 0.5rem;
+      font-size: 0.95rem;
+      color: var(--accent2);
+    }
+    p, li { font-size: 0.92rem; color: #c5d0db; margin: 0.5rem 0; }
+    .formula {
+      background: #0d1117;
+      padding: 1rem 1.25rem;
+      border-radius: 8px;
+      margin: 0.75rem 0;
+      overflow-x: auto;
+      border-left: 3px solid var(--accent);
+      text-align: center;
+    }
+    .formula .katex-display { margin: 0; }
+    .formula .katex { font-size: 1.2em; color: #f0f6fc; }
+    p .katex { font-size: 1.05em; }
+    .formula-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      justify-content: center;
+      align-items: center;
+    }
+    .formula-chip {
+      background: #0d1117;
+      border: 1px solid var(--grid);
+      border-radius: 8px;
+      padding: 0.6rem 1rem;
+      text-align: center;
+      flex: 1 1 180px;
+      min-width: 160px;
+    }
+    .formula-chip .label {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+    }
+    .canvas-wrap { width: 100%; max-width: 820px; margin: 0 auto; }
+    #mainCanvas { width: 100%; height: auto; cursor: crosshair; border-radius: 8px; background: #121820; border: 1px solid #3d4f66; }
+    .geo-legend {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 0.5rem;
+      margin-top: 0.65rem;
+      font-size: 0.82rem;
+    }
+    .geo-legend .item {
+      background: #0d1117;
+      border-radius: 6px;
+      padding: 0.45rem 0.65rem;
+      border-left: 3px solid var(--grid);
+    }
+    .geo-legend .item b { color: var(--green); }
+    .geo-legend.hidden { display: none; }
+    .decomp-wrap {
+      margin-top: 0.75rem;
+      background: #121a24;
+      border: 1px solid var(--grid);
+      border-radius: 8px;
+      padding: 0.75rem;
+    }
+    .decomp-wrap h3 {
+      margin: 0 0 0.35rem;
+      font-size: 0.92rem;
+      color: var(--accent2);
+    }
+    .decomp-wrap .sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 0.5rem;
+    }
+    #decompCanvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      background: #0a0e14;
+      border-radius: 6px;
+    }
+    .math-bridge {
+      margin-top: 0.75rem;
+      background: #0d1117;
+      border: 1px solid var(--grid);
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+    }
+    .math-bridge h3 {
+      margin: 0 0 0.6rem;
+      font-size: 0.92rem;
+      color: var(--accent);
+    }
+    .bridge-row {
+      display: grid;
+      grid-template-columns: 14px 1fr auto;
+      gap: 0.5rem 0.75rem;
+      align-items: center;
+      padding: 0.4rem 0;
+      border-bottom: 1px solid #1e293b;
+      font-size: 0.84rem;
+    }
+    .bridge-row:last-child { border-bottom: none; }
+    .bridge-swatch { width: 14px; height: 14px; border-radius: 3px; }
+    .bridge-formula { color: #c5d0db; }
+    .bridge-formula .katex { font-size: 0.95em; }
+    .bridge-val { color: var(--green); font-family: Consolas, monospace; font-weight: 600; white-space: nowrap; }
+    .bridge-chain {
+      margin-top: 0.65rem;
+      padding: 0.65rem 0.75rem;
+      background: #121a24;
+      border-radius: 6px;
+      border-left: 3px solid var(--accent2);
+      font-size: 0.86rem;
+      line-height: 1.9;
+    }
+    .bridge-chain .katex { font-size: 1em; }
+    .c-blue { color: #93c5fd; }
+    .c-purple { color: #d8b4fe; }
+    .c-green { color: #6ee7b7; }
+    .c-pink { color: #f9a8d4; }
+    .c-yellow { color: #fde047; }
+    .c-cyan { color: #67e8f9; }
+    .step-caption {
+      background: #0d1117;
+      border: 1px solid var(--grid);
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+      margin: 0.75rem 0;
+      font-size: 0.88rem;
+      color: #c5d0db;
+      min-height: 4.5rem;
+    }
+    .step-caption strong { color: var(--green); }
+    .step-caption ol { margin: 0.4rem 0 0 1.2rem; padding: 0; }
+    .step-caption li { margin: 0.25rem 0; }
+    .controls label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 0.65rem;
+    }
+    .controls input[type="range"] { width: 100%; }
+    .controls .val { color: var(--green); font-weight: 600; }
+    .step-btns { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0; }
+    .step-btns button, .pair-btns button {
+      background: #243044;
+      color: var(--text);
+      border: 1px solid var(--grid);
+      padding: 0.35rem 0.7rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.82rem;
+    }
+    .step-btns button:hover, .pair-btns button:hover { background: #2d3d55; }
+    .step-btns button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      margin-top: 0.5rem;
+    }
+    th, td {
+      border: 1px solid var(--grid);
+      padding: 0.35rem 0.5rem;
+      text-align: center;
+    }
+    th { background: #243044; color: var(--muted); }
+    .highlight { color: var(--green); font-weight: 600; }
+    .note {
+      font-size: 0.85rem;
+      color: var(--muted);
+      border-left: 3px solid var(--accent2);
+      padding-left: 0.75rem;
+      margin: 0.75rem 0;
+    }
+    .result-box {
+      background: #0d1117;
+      padding: 0.75rem;
+      border-radius: 6px;
+      font-family: Consolas, monospace;
+      font-size: 0.9rem;
+      margin-top: 0.5rem;
+    }
+    .legend-dot {
+      display: inline-block;
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+    .legend-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.25rem 0.5rem;
+      font-size: 0.82rem;
+    }
+    .arrow-step {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin: 0.75rem 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .story-section {
+      border: 2px solid var(--accent2);
+      background: linear-gradient(180deg, #1a2332 0%, #121a24 100%);
+    }
+    .story-section h2 { color: var(--accent2); }
+    .story-badge {
+      display: inline-block;
+      background: var(--accent2);
+      color: #1a1000;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      margin-left: 0.5rem;
+      vertical-align: middle;
+    }
+    .story-nav { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.75rem 0; }
+    .story-nav button {
+      background: #243044;
+      color: var(--text);
+      border: 1px solid var(--grid);
+      padding: 0.4rem 0.75rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .story-nav button:hover { background: #2d3d55; }
+    .story-nav button.active { background: var(--accent2); color: #1a1000; border-color: var(--accent2); font-weight: 600; }
+    .story-nav button.auto-btn { background: #1e3a5f; border-color: var(--accent); color: #93c5fd; }
+    .story-narration {
+      background: #0d1117;
+      border-radius: 8px;
+      padding: 1rem 1.1rem;
+      font-size: 1.02rem;
+      line-height: 1.85;
+      color: #e2e8f0;
+      margin-bottom: 0.75rem;
+      min-height: 5rem;
+    }
+    .story-narration em { color: var(--accent2); font-style: normal; font-weight: 600; }
+    .story-narration .key { color: var(--green); font-weight: 700; }
+    #storyCanvas {
+      width: 100%;
+      max-width: 720px;
+      display: block;
+      margin: 0 auto;
+      background: #121820;
+      border-radius: 8px;
+      border: 1px solid #3d4f66;
+    }
+    #bootError {
+      display: none;
+      margin: 1rem 1.5rem;
+      padding: 1rem;
+      background: #3f1d1d;
+      border: 1px solid #f87171;
+      color: #fecaca;
+      border-radius: 8px;
+      white-space: pre-wrap;
+      font-size: 0.9rem;
+    }
+    .story-analogy {
+      margin-top: 0.75rem;
+      padding: 0.75rem 1rem;
+      background: #0d1117;
+      border-left: 4px solid var(--green);
+      border-radius: 0 8px 8px 0;
+      font-size: 0.9rem;
+      color: #a8b8cc;
+    }
+    .story-analogy b { color: var(--green); }
+    .preset-btns { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
+    .preset-btns button {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #cbd5e1;
+      padding: 0.3rem 0.6rem;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+    .preset-btns button:hover { background: #334155; }
+    .mode-hint {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin: 0.5rem 0 1rem;
+      padding: 0.6rem 0.8rem;
+      background: #121a24;
+      border-radius: 6px;
+    }
+  </style>
+</head>
+<body>
+<header>
+  <h1>偏心 X/Y 算法原理 — 投影从何而来</h1>
+  <p>PLC 12 点 = 上减下幅值 P；拟合直接用 P（D=P，不取反）· 与 <code>EccentricityXyCalculator</code> 一致</p>
+</header>
+<div id="bootError"></div>
+<main>
+  <div class="layout">
+    <div>
+      <section class="story-section">
+        <h2>零基础故事模式 <span class="story-badge">推荐先看</span></h2>
+        <p class="mode-hint">不用想象「圆旋转」「角度转来转去」。只用两个生活概念：<strong>① 这头多了那头就少（对径）</strong>　<strong>② 在一条线上量长短（投影）</strong>。点下面按钮，或「自动播放」。</p>
+
+        <div class="story-nav" id="storyNav">
+          <button data-scene="0" class="active">① 圆心歪了</button>
+          <button data-scene="1">② 数轴上的影子</button>
+          <button data-scene="2">③ 公式=两段相加</button>
+          <button data-scene="3">④ 只有表格数字</button>
+          <button data-scene="4">⑤ 六方向投票</button>
+          <button class="auto-btn" id="storyAuto">▶ 自动播放</button>
+        </div>
+
+        <div class="story-narration" id="storyNarration">正在加载交互图…若长时间空白，请用 Chrome/Edge 直接打开本文件，并允许加载 jsDelivr（KaTeX 公式）。</div>
+        <canvas id="storyCanvas" width="720" height="300"></canvas>
+        <div class="story-analogy" id="storyAnalogy"></div>
+
+        <p style="font-size:0.82rem;color:var(--muted);margin-top:0.6rem">对比实验（点一下看变化，右侧 X/Y 滑块会跟着动）：</p>
+        <div class="preset-btns">
+          <button data-ex="0.20" data-ey="0">只有 X 偏（像往右挪）</button>
+          <button data-ex="0" data-ey="0.18">只有 Y 偏（像往上挪）</button>
+          <button data-ex="0.15" data-ey="0.12">X、Y 都偏</button>
+          <button data-ex="0.10" data-ey="0.06">恢复默认</button>
+        </div>
+      </section>
+
+      <section>
+        <h2>① 你在测什么？（先建立物理图像）</h2>
+        <p>现场：圆柱侧边固定<strong>上、下两只测距激光</strong>，每转 30° 采一次，共 12 次（原始 24 路）。PLC 给本程序的 \(P_k\) 是<strong>上减下</strong> \(U_k-L_k\)，不是单侧半径。</p>
+        <p>拟合<strong>直接使用</strong> \(P_k\)（\(D=P\)，不取反）。圆心相对基准偏了，\(P(\theta)\) 随转角呈正弦变化——那才是二维偏心在测量方向上的投影。</p>
+        <div class="formula-row">
+          <div class="formula-chip">
+            <span class="label">偏心向量</span>
+            \[ \vec{E} = (X,\,Y) \]
+          </div>
+          <div class="formula-chip">
+            <span class="label">偏心长度</span>
+            \[ R = \sqrt{X^2 + Y^2} \]
+          </div>
+          <div class="formula-chip">
+            <span class="label">偏心方向</span>
+            \[ \alpha = \mathrm{atan2}(Y,\,X) \]
+          </div>
+        </div>
+        <p>算法要做的事：<strong>从 6 组对径读数里，反推出这个向量</strong>。</p>
+      </section>
+
+      <section>
+        <h2>② 交互图：圆心偏移 → 读数变化 → 投影（重点）</h2>
+        <p>主图看整机位；下方<strong>数形分解图</strong>把当前步骤的公式画成线段/数轴；再下方<strong>数形对照</strong>逐行对应「颜色 → 符号 → 代入数值」。</p>
+
+        <div class="canvas-wrap">
+          <canvas id="mainCanvas" width="800" height="800"></canvas>
+          <div class="decomp-wrap" id="decompWrap">
+            <h3>数形分解图（与上图联动）</h3>
+            <p class="sub" id="decompSub">把公式拆成「看得见的线段」：步骤 1 看 X/Y 直角分解，步骤 2 把 θ 转成水平轴看投影叠加，步骤 3 看对径读数相减</p>
+            <canvas id="decompCanvas" width="720" height="260"></canvas>
+          </div>
+          <div class="math-bridge" id="mathBridge">
+            <h3>数形对照 · 图上 ↔ 公式 ↔ 数值</h3>
+            <div id="bridgeRows"></div>
+            <div class="bridge-chain" id="bridgeChain"></div>
+          </div>
+          <div class="geo-legend hidden" id="geoLegend"></div>
+        </div>
+
+        <div class="step-caption" id="stepCaption"></div>
+
+        <div class="pair-btns" id="pairBtns"></div>
+        <div class="step-btns" id="stepBtns">
+          <button data-step="0" class="active">0 总览</button>
+          <button data-step="1">1 偏心向量 E</button>
+          <button data-step="2">2 投影怎么来</button>
+          <button data-step="3">3 对径读数</button>
+          <button data-step="4">4 汇总公式</button>
+        </div>
+      </section>
+
+      <section>
+        <h2>③ 为什么「投影」会出现在公式里？</h2>
+        <h3>3.1 向量的投影 = 点积</h3>
+        <p>在平面直角坐标系里，沿角度 \(\theta\) 的单位方向向量：</p>
+        <div class="formula">
+          \[ \hat{u}_\theta = (\cos\theta,\;\sin\theta) \]
+        </div>
+        <p>任意向量 \(\vec{E}=(X,Y)\) 在 \(\theta\) 方向上的<strong>有符号投影长度</strong>：</p>
+        <div class="formula">
+          \[ \mathrm{proj}_\theta(\vec{E}) = \vec{E}\cdot\hat{u}_\theta = X\cos\theta + Y\sin\theta = |\vec{E}|\cos\varphi \]
+        </div>
+        <p>其中 \(\varphi\) 是 \(\vec{E}\) 与测量方向 \(\theta\) 的<strong>夹角</strong>（图中青色弧，步骤 2 可见）。这就是点积的几何意义。</p>
+
+        <h3>3.2 两层相减：上下差 ≠ 对径差</h3>
+        <p>第一层在 PLC：同一转角 \(P_k=|U_k-L_k|\)（上减下幅值）。程序拟合<strong>直接用</strong> \(P_k\)（\(D=P\)）。</p>
+        <p>理想模型：\(P(\theta)\) 随转角</p>
+        <div class="formula">
+          \[ P(\theta) = C + A\cos\theta + B\sin\theta \]
+        </div>
+        <p>\(C\) 是零点/平均项。转 180° 后一次谐波反号：</p>
+        <div class="formula">
+          \[ P(\theta+180^\circ) = C - A\cos\theta - B\sin\theta \]
+        </div>
+        <p>第二层（转角差 180°，例如点1 对 点7）：</p>
+        <div class="formula">
+          \[ E_i = P_i - P_{i+6} = 2(A\cos\theta_i + B\sin\theta_i) \]
+        </div>
+        <p class="note">程序对 12 个 \(P_k\) 做一次谐波，\(X=\frac{1}{3}\sum P_k\cos\theta_k\)（与上式 6 对求和代数等价）。<strong>不除以 2</strong>。</p>
+
+        <h3>3.3 12 点一次谐波</h3>
+        <div class="formula">
+          \[ X = \frac{1}{3}\sum_{k=1}^{12} P_k\cos\theta_k \qquad Y = \frac{1}{3}\sum_{k=1}^{12} P_k\sin\theta_k \]
+        </div>
+        <p>机台角 \(\theta_k = 90° + 30°\cdot k\)。直流 \(C\) 与正余弦正交，自动消掉。</p>
+      </section>
+
+      <section>
+        <h2>④ 机台角序（2B）与雷达点号</h2>
+        <table>
+          <tr><th>\(i\)</th><th>点对</th><th>\(\theta_i\) (°)</th><th>\(\cos\theta_i\)</th><th>\(\sin\theta_i\)</th></tr>
+          <tbody id="angleTable"></tbody>
+        </table>
+      </section>
+    </div>
+
+    <aside class="controls">
+      <section>
+        <h2>参数</h2>
+        <label>偏心 X <span class="val" id="vx">0.10</span></label>
+        <input type="range" id="slX" min="-0.30" max="0.30" step="0.01" value="0.10" />
+        <label>偏心 Y <span class="val" id="vy">0.06</span></label>
+        <input type="range" id="slY" min="-0.30" max="0.30" step="0.01" value="0.06" />
+        <label>共同偏置 C <span class="val" id="vC">1.00</span></label>
+        <input type="range" id="slC" min="0.5" max="1.5" step="0.01" value="1.00" />
+        <p class="note">改 C 不改变 \(E_i = P_i - P_{i+6}\)。</p>
+      </section>
+
+      <section>
+        <h2>当前角度（实时）</h2>
+        <div class="result-box" id="angleBox"></div>
+      </section>
+
+      <section>
+        <h2>实时计算（与 C# 一致）</h2>
+        <table>
+          <tr><th>\(i\)</th><th>\(E_i\)</th><th>2×投影</th></tr>
+          <tbody id="eiTable"></tbody>
+        </table>
+        <div class="result-box" id="resultBox"></div>
+      </section>
+
+      <section>
+        <h2>图例</h2>
+        <div class="legend-grid">
+          <span><span class="legend-dot" style="background:#3d9cf5"></span>标准圆心 O</span>
+          <span><span class="legend-dot" style="background:#f59e42"></span>实际圆心 C′</span>
+          <span><span class="legend-dot" style="background:#34d399"></span>偏心向量 E</span>
+          <span><span class="legend-dot" style="background:#f472b6"></span>测量方向 θ</span>
+          <span><span class="legend-dot" style="background:#fbbf24"></span>总投影</span>
+          <span><span class="legend-dot" style="background:#60a5fa"></span>\(X\cos\theta\) 段</span>
+          <span><span class="legend-dot" style="background:#c084fc"></span>\(Y\sin\theta\) 段</span>
+          <span><span class="legend-dot" style="background:#22d3ee"></span>夹角 φ</span>
+        </div>
+      </section>
+    </aside>
+  </div>
+</main>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"
+  onload="renderMathInElement(document.body, {
+    delimiters: [
+      {left: '$$', right: '$$', display: true},
+      {left: '\\[', right: '\\]', display: true},
+      {left: '\\(', right: '\\)', display: false}
+    ],
+    throwOnError: false
+  });"></script>
+<script>
+function bootError(msg) {
+  var el = document.getElementById('bootError');
+  if (el) { el.style.display = 'block'; el.textContent = '页面脚本未正常启动：\n' + msg; }
+  console.error(msg);
+}
+(function () {
+  try {
+  initPage();
+  } catch (err) {
+    bootError(err && err.stack ? err.stack : String(err));
+  }
+  function initPage() {
+  const THETA = [120, 150, 180, 210, 240, 270].map(d => d * Math.PI / 180);
+  const THETA_DEG = [120, 150, 180, 210, 240, 270];
+  const STEP_TEXT = [
+    '<strong>步骤 0 · 总览</strong><br>全部要素：12 点轮廓、偏心向量 E、测量方向 θ、投影、对径读数。',
+  '<strong>步骤 1 · 偏心向量 E</strong><ol><li>只看圆心 O → 实际圆心 C′ 的<strong>绿色箭头</strong>。</li><li>橙色弧 <strong>α</strong>：E 相对 +X 轴的方向角。</li><li>此步隐藏测量方向与投影，避免干扰。</li></ol>',
+  '<strong>步骤 2 · 投影怎么来（核心）</strong><ol><li>主图：洋红 θ 方向、绿线 E、垂足 F。</li><li><strong>数形分解图</strong>：把 θ 拉成水平轴，蓝段+紫段=总投影（最直观）。</li><li><strong>数形对照表</strong>：每行「颜色块 → 公式 → 代入得数」。</li></ol>',
+  '<strong>步骤 3 · 对径读数</strong><ol><li>高亮对径两点，洋红射线穿过 Pᵢ 与 Pᵢ₊₆。</li><li><strong>Eᵢ = Pᵢ − Pᵢ₊₆ ≈ 2×投影</strong>，共同偏置 C 被抵消。</li></ol>',
+  '<strong>步骤 4 · 汇总</strong><ol><li>全部显示 + 底部公式。</li><li>6 个方向 Eᵢ → X=(1/3)ΣEᵢcosθᵢ，Y=(1/3)ΣEᵢsinθᵢ。</li></ol>'
+  ];
+
+  function showLayer(step, layer) {
+    const layers = {
+      grid: [0, 1, 2, 3, 4],
+      circle: [0, 1, 3, 4],
+      pts12: [0, 3, 4],
+      vecE: [0, 1, 2, 3, 4],
+      alphaArc: [0, 1, 2],
+      thetaLine: [0, 2, 3, 4],
+      thetaArc: [0, 2],
+      projection: [0, 2, 4],
+      phiArc: [0, 2],
+      diametric: [0, 3],
+      formulaBar: [0, 4]
+    };
+    return layers[layer].indexOf(step) >= 0;
+  }
+
+  function pointAngleDeg(k) {
+    if (k === 12) return 90;
+    return 90 + 30 * k;
+  }
+  function pointAngleRad(k) {
+    return pointAngleDeg(k) * Math.PI / 180;
+  }
+  function deg(r) { return r * 180 / Math.PI; }
+  function normAngle(r) {
+    let a = r % (2 * Math.PI);
+    if (a > Math.PI) a -= 2 * Math.PI;
+    if (a <= -Math.PI) a += 2 * Math.PI;
+    return a;
+  }
+
+  const mainCanvas = document.getElementById('mainCanvas');
+  const decompCanvas = document.getElementById('decompCanvas');
+  const mctx = mainCanvas.getContext('2d');
+  const dctx = decompCanvas.getContext('2d');
+  const cx0 = mainCanvas.width / 2;
+  const cy0 = mainCanvas.height / 2;
+  const R_VIS = 320;
+  const R_CIRCLE = 0.82;
+
+  let state = { Ex: 0.10, Ey: 0.06, C: 1.0, pair: 0, step: 0 };
+
+  function proj(Ex, Ey, theta) {
+    return Ex * Math.cos(theta) + Ey * Math.sin(theta);
+  }
+  function idealP(k, Ex, Ey, C) {
+    return C + proj(Ex, Ey, pointAngleRad(k));
+  }
+  function computeFromP(points) {
+    const E = [];
+    let sumX = 0, sumY = 0;
+    for (let i = 0; i < 6; i++) {
+      const ei = points[i] - points[i + 6];
+      E.push(ei);
+      sumX += ei * Math.cos(THETA[i]);
+      sumY += ei * Math.sin(THETA[i]);
+    }
+    return { E, X: sumX / 3, Y: sumY / 3 };
+  }
+  function toScreen(x, y, cx, cy, scale) {
+    return { x: cx + x * scale, y: cy - y * scale };
+  }
+
+  function drawArrow(ctx, x1, y1, x2, y2, color, width, dash) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = width || 2;
+    if (dash) ctx.setLineDash(dash);
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    const ah = Math.min(8, Math.hypot(x2 - x1, y2 - y1) * 0.2);
+    if (ah > 3) {
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - ah * Math.cos(ang - 0.35), y2 - ah * Math.sin(ang - 0.35));
+      ctx.lineTo(x2 - ah * Math.cos(ang + 0.35), y2 - ah * Math.sin(ang + 0.35));
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  /** math angle (CCW from +X) → canvas arc angles */
+  function mathToCanvas(a) { return -a; }
+
+  function drawAngleArc(ctx, cx, cy, r, aStart, aEnd, color, lineW) {
+    let s = aStart, e = aEnd;
+    if (normAngle(e - s) < 0) { const t = s; s = e; e = t; }
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lineW || 1;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, mathToCanvas(s), mathToCanvas(e), false);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawTag(ctx, x, y, text, color, anchor) {
+    ctx.save();
+    ctx.font = '10px "Segoe UI", "Microsoft YaHei", sans-serif';
+    const pad = 4;
+    const tw = ctx.measureText(text).width;
+    let tx = x;
+    if (anchor === 'center') tx = x - tw / 2;
+    else if (anchor === 'right') tx = x - tw;
+    const bx = tx - pad;
+    const by = y - 10;
+    ctx.fillStyle = 'rgba(13,17,23,0.9)';
+    if (ctx.roundRect) {
+      ctx.beginPath();
+      ctx.roundRect(bx, by, tw + pad * 2, 14, 3);
+      ctx.fill();
+    } else {
+      ctx.fillRect(bx, by, tw + pad * 2, 14);
+    }
+    ctx.fillStyle = color;
+    ctx.fillText(text, tx, y);
+    ctx.restore();
+  }
+
+  function labelAwayFrom(cx, cy, px, py, text, color, minDist) {
+    const dx = px - cx, dy = py - cy;
+    const len = Math.hypot(dx, dy) || 1;
+    const d = Math.max(minDist || 36, len * 0.15);
+    const nx = dx / len, ny = dy / len;
+    const off = perpOffset(nx, ny, 14);
+    drawTag(mctx, px + nx * d + off.px, py + ny * d + off.py, text, color, 'center');
+  }
+
+  function perpOffset(dx, dy, dist) {
+    const len = Math.hypot(dx, dy) || 1;
+    return { px: -dy / len * dist, py: dx / len * dist };
+  }
+
+  function drawRightAngleMark(ctx, vx, vy, ux, uy, size, color) {
+    const len = Math.hypot(ux, uy) || 1;
+    ux /= len; uy /= len;
+    const px = -uy; const py = ux;
+    const x1 = vx + ux * size;
+    const y1 = vy + uy * size;
+    const x2 = x1 + px * size;
+    const y2 = y1 + py * size;
+    const x3 = vx + px * size;
+    const y3 = vy + py * size;
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.lineTo(x3, y3);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawMain() {
+    const { Ex, Ey, C, pair, step } = state;
+    const th = THETA[pair];
+    const thDeg = THETA_DEG[pair];
+    const pk = pair + 1;
+    const pkOpp = pk + 6;
+    const alpha = Math.atan2(Ey, Ex);
+    const alphaDeg = deg(alpha);
+    const Rlen = Math.hypot(Ex, Ey);
+    const pVal = proj(Ex, Ey, th);
+    const phi = normAngle(alpha - th);
+    const phiDeg = deg(phi);
+    const xCos = Ex * Math.cos(th);
+    const ySin = Ey * Math.sin(th);
+
+    const points = [];
+    for (let k = 1; k <= 12; k++) points.push(idealP(k, Ex, Ey, C));
+    const calc = computeFromP(points);
+    const theory2 = 2 * pVal;
+
+    mctx.fillStyle = '#0d1117';
+    mctx.fillRect(0, 0, mainCanvas.width, mainCanvas.height);
+
+    if (showLayer(step, 'grid')) {
+      mctx.strokeStyle = '#3d5168';
+      mctx.lineWidth = 0.75;
+      for (let i = -2; i <= 2; i++) {
+        const v = toScreen(i * 0.5, 0, cx0, cy0, R_VIS);
+        mctx.beginPath(); mctx.moveTo(v.x, 0); mctx.lineTo(v.x, mainCanvas.height); mctx.stroke();
+        const h = toScreen(0, i * 0.5, cx0, cy0, R_VIS);
+        mctx.beginPath(); mctx.moveTo(0, h.y); mctx.lineTo(mainCanvas.width, h.y); mctx.stroke();
+      }
+      drawArrow(mctx, cx0, cy0, cx0 + 40, cy0, '#64748b', 1);
+      drawArrow(mctx, cx0, cy0, cx0, cy0 - 40, '#64748b', 1);
+      mctx.fillStyle = '#64748b';
+      mctx.font = '10px sans-serif';
+      mctx.fillText('+X', cx0 + 42, cy0 + 3);
+      mctx.fillText('+Y', cx0 + 3, cy0 - 42);
+    }
+
+    const ref = toScreen(0, 0, cx0, cy0, R_VIS);
+    const compact = step === 2;
+
+    if (showLayer(step, 'circle')) {
+      mctx.strokeStyle = '#5b6f88';
+      mctx.lineWidth = 1.25;
+      mctx.beginPath();
+      mctx.arc(ref.x, ref.y, R_VIS * R_CIRCLE, 0, Math.PI * 2);
+      mctx.stroke();
+    }
+
+    if (showLayer(step, 'pts12')) {
+      for (let k = 1; k <= 12; k++) {
+        const ang = pointAngleRad(k);
+        const r = points[k - 1] - C + R_CIRCLE;
+        const p = toScreen(Math.cos(ang) * r, Math.sin(ang) * r, cx0, cy0, R_VIS);
+        const isPair = (k === pk || k === pkOpp);
+        const dim = step === 3 && !isPair;
+        mctx.globalAlpha = dim ? 0.3 : 1;
+        mctx.fillStyle = isPair ? '#f472b6' : '#475569';
+        mctx.beginPath();
+        mctx.arc(p.x, p.y, isPair ? 5 : 3, 0, Math.PI * 2);
+        mctx.fill();
+        if (!dim || isPair) {
+          drawTag(mctx, p.x + 12, p.y - 4, String(k), isPair ? '#fda4af' : '#94a3b8', 'left');
+        }
+        mctx.globalAlpha = 1;
+      }
+    }
+
+    mctx.fillStyle = '#3d9cf5';
+    mctx.beginPath();
+    mctx.arc(ref.x, ref.y, 4, 0, Math.PI * 2);
+    mctx.fill();
+    if (!compact) drawTag(mctx, ref.x - 18, ref.y + 14, 'O', '#93c5fd', 'center');
+
+    const ac = toScreen(Ex, Ey, cx0, cy0, R_VIS);
+    mctx.fillStyle = '#f59e42';
+    mctx.beginPath();
+    mctx.arc(ac.x, ac.y, 4, 0, Math.PI * 2);
+    mctx.fill();
+    if (!compact) labelAwayFrom(ref.x, ref.y, ac.x, ac.y, 'C′', '#fdba74', 36);
+
+    if (showLayer(step, 'vecE')) {
+      drawArrow(mctx, ref.x, ref.y, ac.x, ac.y, '#34d399', 1.5);
+      if (!compact) labelAwayFrom(ref.x, ref.y, ac.x, ac.y, 'E', '#6ee7b7', 28);
+    }
+
+    if (showLayer(step, 'alphaArc') && Rlen > 0.01) {
+      drawAngleArc(mctx, ref.x, ref.y, R_VIS * 0.26, 0, alpha, '#fb923c', 1);
+    }
+
+    const dirX = Math.cos(th);
+    const dirY = Math.sin(th);
+    const lineLen = 1.05;
+    const pA = toScreen(-dirX * lineLen, -dirY * lineLen, cx0, cy0, R_VIS);
+    const pB = toScreen(dirX * lineLen, dirY * lineLen, cx0, cy0, R_VIS);
+
+    if (showLayer(step, 'thetaLine')) {
+      mctx.strokeStyle = '#f472b6';
+      mctx.lineWidth = 1;
+      mctx.setLineDash(step === 3 ? [] : [6, 5]);
+      mctx.beginPath();
+      mctx.moveTo(pA.x, pA.y);
+      mctx.lineTo(pB.x, pB.y);
+      mctx.stroke();
+      mctx.setLineDash([]);
+      if (!compact) drawTag(mctx, pB.x + dirX * 12, pB.y - dirY * 12, 'θ', '#f9a8d4', 'center');
+    }
+
+    if (showLayer(step, 'thetaArc')) {
+      drawAngleArc(mctx, ref.x, ref.y, R_VIS * 0.20, 0, th, '#f472b6', 1);
+    }
+
+    const footM = toScreen(dirX * pVal, dirY * pVal, cx0, cy0, R_VIS);
+
+    if (showLayer(step, 'projection')) {
+      mctx.strokeStyle = '#94a3b8';
+      mctx.lineWidth = 1;
+      mctx.setLineDash([4, 4]);
+      mctx.beginPath();
+      mctx.moveTo(ac.x, ac.y);
+      mctx.lineTo(footM.x, footM.y);
+      mctx.stroke();
+      mctx.setLineDash([]);
+      drawRightAngleMark(mctx, footM.x, footM.y, footM.x - ref.x, footM.y - ref.y, 9, '#e2e8f0');
+
+      const seg1End = toScreen(dirX * xCos, dirY * xCos, cx0, cy0, R_VIS);
+      const seg2End = footM;
+      const side1 = perpOffset(dirX, -dirY, 18);
+      const side2 = perpOffset(dirX, -dirY, -18);
+
+      if (Math.abs(xCos) > 0.002) {
+        drawArrow(mctx, ref.x, ref.y, seg1End.x, seg1End.y, '#60a5fa', 1.5);
+        if (!compact) drawTag(mctx, seg1End.x + side1.px, seg1End.y + side1.py, 'X·cosθ', '#93c5fd', 'center');
+      }
+      if (Math.abs(ySin) > 0.002) {
+        drawArrow(mctx, seg1End.x, seg1End.y, seg2End.x, seg2End.y, '#c084fc', 1.5);
+        if (!compact) drawTag(mctx, seg2End.x + side2.px, seg2End.y + side2.py, 'Y·sinθ', '#d8b4fe', 'center');
+      } else if (Math.abs(pVal) > 0.002) {
+        drawArrow(mctx, ref.x, ref.y, footM.x, footM.y, '#fbbf24', 1.5);
+      }
+
+      mctx.fillStyle = '#fef08a';
+      mctx.beginPath();
+      mctx.arc(footM.x, footM.y, 3, 0, Math.PI * 2);
+      mctx.fill();
+      if (!compact) labelAwayFrom(ref.x, ref.y, footM.x, footM.y, 'F 垂足', '#fde68a', 30);
+    }
+
+    if (showLayer(step, 'phiArc') && Rlen > 0.02) {
+      drawAngleArc(mctx, ref.x, ref.y, R_VIS * 0.12, th, alpha, '#22d3ee', 1);
+    }
+
+    if (compact) {
+      drawTag(mctx, 12, 18, '↓ 请看下方数形分解图与对照表', '#8fa3b8', 'left');
+    }
+
+    if (showLayer(step, 'diametric')) {
+      const rNear = points[pk - 1] - C + R_CIRCLE;
+      const rFar = points[pkOpp - 1] - C + R_CIRCLE;
+      const pNear = toScreen(Math.cos(th) * rNear, Math.sin(th) * rNear, cx0, cy0, R_VIS);
+      const pFar = toScreen(-Math.cos(th) * rFar, -Math.sin(th) * rFar, cx0, cy0, R_VIS);
+      drawArrow(mctx, ref.x, ref.y, pNear.x, pNear.y, '#f472b6', 1);
+      drawArrow(mctx, ref.x, ref.y, pFar.x, pFar.y, '#f472b6', 1, [4, 3]);
+      drawTag(mctx, pNear.x + 10, pNear.y, 'P' + pk, '#fda4af', 'left');
+      drawTag(mctx, pFar.x - 10, pFar.y, 'P' + pkOpp, '#fda4af', 'right');
+    }
+
+    if (showLayer(step, 'formulaBar')) {
+      drawTag(mctx, 12, mainCanvas.height - 14,
+        'X=(1/3)ΣEᵢcosθᵢ=' + calc.X.toFixed(4) + '  Y=(1/3)ΣEᵢsinθᵢ=' + calc.Y.toFixed(4), '#86efac', 'left');
+    }
+
+    drawDecomp(step, Ex, Ey, th, thDeg, alphaDeg, phiDeg, Rlen, pVal, xCos, ySin, pk, pkOpp, points, calc, theory2, C, pair);
+    updateUI(calc, theory2, thDeg, alphaDeg, phiDeg, pVal, xCos, ySin, Rlen, pk, pkOpp, phi, th);
+    if (typeof drawStory === 'function') drawStory();
+  }
+
+  function drawDecomp(step, Ex, Ey, th, thDeg, alphaDeg, phiDeg, Rlen, pVal, xCos, ySin, pk, pkOpp, points, calc, theory2, C, pair) {
+    const w = decompCanvas.width, h = decompCanvas.height;
+    dctx.fillStyle = '#0a0e14';
+    dctx.fillRect(0, 0, w, h);
+
+    const subs = {
+      0: '总览：绿箭头是偏心 E；洋红方向是测量角 θ；下方对照表列出当前数值',
+      1: '步骤1：从 O 出发，先沿 +X 走 X，再沿 +Y 走 Y，合起来就是偏心向量 E',
+      2: '步骤2：把测量方向 θ 旋转成水平轴，蓝段 = X·cosθ，紫段接在后面 = Y·sinθ，两段之和 = 总投影',
+      3: '步骤3：同一直径两端读数 P' + pk + ' 与 P' + pkOpp + ' 一增一减，相减消掉共同偏置 C',
+      4: '步骤4：6 个方向的 Eᵢ 汇总，用公式反解出 X、Y'
+    };
+    document.getElementById('decompSub').textContent = subs[step] || subs[0];
+
+    if (step === 1 || step === 0) {
+      drawDecompXY(Ex, Ey, Rlen, alphaDeg, step === 0);
+    } else if (step === 2) {
+      const phiRad = normAngle(Math.atan2(Ey, Ex) - th);
+      drawDecompProjection(thDeg, phiRad, phiDeg, Rlen, pVal, xCos, ySin);
+    } else if (step === 3) {
+      drawDecompDiametric(pk, pkOpp, points[pk - 1], points[pkOpp - 1], calc.E[pair], theory2, C);
+    } else if (step === 4) {
+      drawDecompSummary(calc, theory2);
+    }
+  }
+
+  function decompScale(extent) {
+    return Math.min(280, 160 / Math.max(extent, 0.08));
+  }
+
+  function drawDecompXY(Ex, Ey, Rlen, alphaDeg, dim) {
+    const ox = 90;
+    const oyv = decompCanvas.height - 55;
+    const sc = decompScale(Math.max(Math.abs(Ex), Math.abs(Ey), 0.1));
+    dctx.lineWidth = 0.5;
+    drawArrow(dctx, ox, oyv, ox + 50, oyv, '#475569', 1);
+    drawArrow(dctx, ox, oyv, ox, oyv - 50, '#475569', 1);
+    drawTag(dctx, ox + 52, oyv, '+X', '#64748b', 'left');
+    drawTag(dctx, ox, oyv - 52, '+Y', '#64748b', 'center');
+
+    const ex = ox + Ex * sc, ey = oyv - Ey * sc;
+    const mx = ox + Ex * sc, my = oyv;
+
+    dctx.setLineDash([4, 3]);
+    dctx.strokeStyle = '#93c5fd';
+    dctx.lineWidth = 1;
+    dctx.beginPath();
+    dctx.moveTo(ox, oyv);
+    dctx.lineTo(mx, my);
+    dctx.stroke();
+    dctx.strokeStyle = '#d8b4fe';
+    dctx.beginPath();
+    dctx.moveTo(mx, my);
+    dctx.lineTo(ex, ey);
+    dctx.stroke();
+    dctx.setLineDash([]);
+
+    drawArrow(dctx, ox, oyv, ex, ey, '#34d399', 1.5);
+    drawTag(dctx, (ox + mx) / 2, oyv + 16, 'X=' + Ex.toFixed(3), '#93c5fd', 'center');
+    drawTag(dctx, mx + 14, (my + ey) / 2, 'Y=' + Ey.toFixed(3), '#d8b4fe', 'left');
+    drawTag(dctx, (ox + ex) / 2 + 10, (oyv + ey) / 2 - 12, 'E  α=' + alphaDeg.toFixed(1) + '°', '#6ee7b7', 'left');
+    drawTag(dctx, ox - 8, oyv + 4, 'O', '#93c5fd', 'center');
+    drawTag(dctx, ex + 8, ey - 4, "C′", '#fdba74', 'left');
+    if (dim) dctx.globalAlpha = 0.45;
+    drawTag(dctx, decompCanvas.width - 12, 16, '|E|=' + Rlen.toFixed(4), '#6ee7b7', 'right');
+    dctx.globalAlpha = 1;
+  }
+
+  function drawDecompProjection(thDeg, phiRad, phiDeg, Rlen, pVal, xCos, ySin) {
+    const w = decompCanvas.width, h = decompCanvas.height;
+    const ox = 80, oy = h - 85;
+    const axisMax = Math.max(Math.abs(xCos), Math.abs(ySin), Math.abs(pVal), 0.015);
+    const asc = 240 / axisMax;
+    const vsc = Math.min(100, 70 / Math.max(Rlen, 0.05));
+
+    dctx.strokeStyle = '#475569';
+    dctx.lineWidth = 1;
+    dctx.beginPath();
+    dctx.moveTo(40, oy);
+    dctx.lineTo(w - 30, oy);
+    dctx.stroke();
+    drawTag(dctx, w / 2, oy + 22, '测量轴 θ=' + thDeg + '°（拉平为水平，从左到右看投影大小）', '#94a3b8', 'center');
+
+    const x1 = ox + xCos * asc;
+    const x2 = ox + pVal * asc;
+
+    if (Math.abs(xCos) > 1e-6) {
+      dctx.strokeStyle = '#60a5fa';
+      dctx.lineWidth = 10;
+      dctx.lineCap = 'round';
+      dctx.beginPath();
+      dctx.moveTo(ox, oy);
+      dctx.lineTo(x1, oy);
+      dctx.stroke();
+      drawTag(dctx, (ox + x1) / 2, oy - 16, '① X·cosθ = ' + xCos.toFixed(4), '#93c5fd', 'center');
+    }
+
+    if (Math.abs(ySin) > 1e-6) {
+      dctx.strokeStyle = '#c084fc';
+      dctx.lineWidth = 10;
+      dctx.lineCap = 'round';
+      dctx.beginPath();
+      dctx.moveTo(x1, oy);
+      dctx.lineTo(x2, oy);
+      dctx.stroke();
+      drawTag(dctx, (x1 + x2) / 2, oy + 20, '② Y·sinθ = ' + ySin.toFixed(4), '#d8b4fe', 'center');
+    }
+
+    dctx.strokeStyle = '#fbbf24';
+    dctx.lineWidth = 3;
+    dctx.setLineDash([6, 4]);
+    dctx.beginPath();
+    dctx.moveTo(ox, oy - 32);
+    dctx.lineTo(x2, oy - 32);
+    dctx.stroke();
+    dctx.setLineDash([]);
+    dctx.lineCap = 'butt';
+
+    dctx.strokeStyle = '#fde047';
+    dctx.lineWidth = 12;
+    dctx.lineCap = 'round';
+    dctx.globalAlpha = 0.35;
+    dctx.beginPath();
+    dctx.moveTo(ox, oy);
+    dctx.lineTo(x2, oy);
+    dctx.stroke();
+    dctx.globalAlpha = 1;
+
+    drawTag(dctx, (ox + x2) / 2, oy - 44, '★ 总投影 = ①+② = ' + pVal.toFixed(4), '#fde047', 'center');
+
+    const ex = ox + Rlen * vsc * Math.cos(phiRad);
+    const ey = oy - Rlen * vsc * Math.sin(phiRad);
+    drawArrow(dctx, ox, oy, ex, ey, '#34d399', 2);
+    dctx.setLineDash([4, 4]);
+    dctx.strokeStyle = '#cbd5e1';
+    dctx.lineWidth = 1.5;
+    dctx.beginPath();
+    dctx.moveTo(ex, ey);
+    dctx.lineTo(x2, oy);
+    dctx.stroke();
+    dctx.setLineDash([]);
+    drawRightAngleMark(dctx, x2, oy, x2 > ox ? 1 : -1, 0, 10, '#f8fafc');
+
+    drawTag(dctx, ox - 4, oy + 16, 'O', '#93c5fd', 'center');
+    drawTag(dctx, x2, oy + 16, 'F 垂足', '#fde68a', 'center');
+    drawTag(dctx, ex + 8, ey - 4, 'E', '#6ee7b7', 'left');
+
+    const projPx = Math.abs(x2 - ox);
+    if (projPx < 45) {
+      const moy = oy + 58;
+      const msc = 120 / Math.max(Math.abs(pVal), 0.0005);
+      const mx2 = ox + pVal * msc;
+      dctx.strokeStyle = '#475569';
+      dctx.lineWidth = 1;
+      dctx.beginPath();
+      dctx.moveTo(ox, moy);
+      dctx.lineTo(ox + 130, moy);
+      dctx.stroke();
+      dctx.strokeStyle = '#fde047';
+      dctx.lineWidth = 14;
+      dctx.lineCap = 'round';
+      dctx.beginPath();
+      dctx.moveTo(ox, moy);
+      dctx.lineTo(mx2, moy);
+      dctx.stroke();
+      dctx.lineCap = 'butt';
+      drawTag(dctx, ox + 65, moy - 14, '★ 总投影放大（①+②几乎抵消时也能看清）= ' + pVal.toFixed(4), '#fde047', 'center');
+    } else {
+      drawTag(dctx, 16, 20, '关键：轴上黄底粗线长度 = 投影 = X·cosθ + Y·sinθ', '#fde047', 'left');
+    }
+  }
+
+  function drawDecompDiametric(pk, pkOpp, pNear, pFar, ei, theory2, C) {
+    const w = decompCanvas.width, h = decompCanvas.height;
+    const mid = w / 2, base = h - 50;
+    const barW = 70, gap = 100;
+    const maxP = Math.max(pNear, pFar, C) * 1.05;
+    const sc = 120 / maxP;
+
+    drawTag(dctx, mid, 22, '共同偏置 C=' + C.toFixed(3) + '（两端都有，相减时抵消）', '#8fa3b8', 'center');
+
+    const drawBar = (cx, val, label, color) => {
+      const bh = val * sc;
+      dctx.fillStyle = color;
+      dctx.fillRect(cx - barW / 2, base - bh, barW, bh);
+      drawTag(dctx, cx, base + 14, label, color, 'center');
+      drawTag(dctx, cx, base - bh - 8, val.toFixed(4), color, 'center');
+    };
+    drawBar(mid - gap, pNear, 'P' + pk, '#f472b6');
+    drawBar(mid + gap, pFar, 'P' + pkOpp, '#a78bfa');
+
+    dctx.strokeStyle = '#c4b5fd';
+    dctx.lineWidth = 1;
+    dctx.setLineDash([4, 3]);
+    dctx.beginPath();
+    dctx.moveTo(mid - gap, base - pNear * sc);
+    dctx.lineTo(mid + gap, base - pFar * sc);
+    dctx.stroke();
+    dctx.setLineDash([]);
+
+    const eiVal = pNear - pFar;
+    drawTag(dctx, mid, base - Math.max(pNear, pFar) * sc - 28,
+      'E' + pk + '=P' + pk + '−P' + pkOpp + '=' + eiVal.toFixed(4) + ' ≈ 2×投影' + theory2.toFixed(4), '#fde047', 'center');
+  }
+
+  function drawDecompSummary(calc, theory2) {
+    const w = decompCanvas.width;
+    drawTag(dctx, 16, 24, '6 个方向各有一个 Eᵢ ≈ 2×该方向投影', '#8fa3b8', 'left');
+    drawTag(dctx, 16, 48, 'X = (1/3)Σ Eᵢ·cosθᵢ = ' + calc.X.toFixed(4), '#93c5fd', 'left');
+    drawTag(dctx, 16, 72, 'Y = (1/3)Σ Eᵢ·sinθᵢ = ' + calc.Y.toFixed(4), '#d8b4fe', 'left');
+    drawTag(dctx, 16, 96, '→ 偏心向量 E = (' + calc.X.toFixed(4) + ', ' + calc.Y.toFixed(4) + ')', '#6ee7b7', 'left');
+  }
+
+  function bridgeRow(color, geo, formula, val) {
+    return '<div class="bridge-row">' +
+      '<div class="bridge-swatch" style="background:' + color + '"></div>' +
+      '<div class="bridge-formula">' + geo + '　→　' + formula + '</div>' +
+      '<div class="bridge-val">' + val + '</div></div>';
+  }
+
+  function updateMathBridge(step, Ex, Ey, thDeg, alphaDeg, phiDeg, Rlen, pVal, xCos, ySin, pk, pkOpp, calc, theory2, C, th) {
+    const cosT = Math.cos(th).toFixed(4);
+    const sinT = Math.sin(th).toFixed(4);
+    const pNear = idealP(pk, Ex, Ey, C);
+    const pFar = idealP(pkOpp, Ex, Ey, C);
+    let rows = '', chain = '';
+
+    if (step === 1 || step === 0) {
+      rows += bridgeRow('#34d399', '绿色箭头 O→C′', '\\(\\vec{E}=(X,Y)\\)', '(' + Ex.toFixed(4) + ', ' + Ey.toFixed(4) + ')');
+      rows += bridgeRow('#93c5fd', '水平虚线', '\\(X\\)', Ex.toFixed(4));
+      rows += bridgeRow('#d8b4fe', '竖直虚线', '\\(Y\\)', Ey.toFixed(4));
+      rows += bridgeRow('#fb923c', '橙色弧', '\\(\\alpha=\\mathrm{atan2}(Y,X)\\)', alphaDeg.toFixed(2) + '°');
+      chain = '<span class="c-green">形</span>：直角三角形，水平边=X，竖直边=Y，斜边=E<br>' +
+        '<span class="c-blue">数</span>：\\(R=\\sqrt{X^2+Y^2}=\\sqrt{' + Ex.toFixed(3) + '^2+' + Ey.toFixed(3) + '^2}=' + Rlen.toFixed(4) + '\\)';
+    } else if (step === 2) {
+      rows += bridgeRow('#f472b6', '洋红虚线/弧', '测量角 \\(\\theta\\)', thDeg + '°');
+      rows += bridgeRow('#60a5fa', '分解图蓝段', '\\(X\\cos\\theta=X\\times\\cos\\theta\\)', Ex.toFixed(3) + '×' + cosT + '=' + xCos.toFixed(4));
+      rows += bridgeRow('#c084fc', '分解图紫段', '\\(Y\\sin\\theta=Y\\times\\sin\\theta\\)', Ey.toFixed(3) + '×' + sinT + '=' + ySin.toFixed(4));
+      rows += bridgeRow('#fbbf24', 'θ 轴上两段之和', '投影 \\(=X\\cos\\theta+Y\\sin\\theta\\)', pVal.toFixed(4));
+      rows += bridgeRow('#22d3ee', '青色弧', '夹角 \\(\\varphi\\)，\\(|E|\\cos\\varphi\\)', Math.abs(phiDeg).toFixed(1) + '° → ' + (Rlen * Math.cos(phiDeg * Math.PI / 180)).toFixed(4));
+      chain = '<span class="c-pink">形</span>：分解图把 θ 拉平，蓝段+紫段=黄虚线标出的总投影<br>' +
+        '<span class="c-blue">数</span>：\\(' + xCos.toFixed(4) + '+' + ySin.toFixed(4) + '=' + pVal.toFixed(4) + '\\)　' +
+        '又 \\(=' + Rlen.toFixed(4) + '\\times\\cos(' + Math.abs(phiDeg).toFixed(1) + '°)\\)';
+    } else if (step === 3) {
+      rows += bridgeRow('#f472b6', '点 ' + pk + ' 读数', '\\(P_{' + pk + '}=C+\\)投影', pNear.toFixed(4));
+      rows += bridgeRow('#a78bfa', '点 ' + pkOpp + ' 读数', '\\(P_{' + pkOpp + '}=C-\\)投影', pFar.toFixed(4));
+      rows += bridgeRow('#fde047', '两柱高度差', '\\(E_{' + pk + '}=P_{' + pk + '}-P_{' + pkOpp + '}\\)', calc.E[state.pair].toFixed(4));
+      rows += bridgeRow('#6ee7b7', '应等于', '\\(2\\times\\)投影', theory2.toFixed(4));
+      chain = '<span class="c-pink">形</span>：近端柱更高、远端柱更矮，差值=两倍投影（C 被减掉）<br>' +
+        '<span class="c-yellow">数</span>：\\(' + pNear.toFixed(4) + '-' + pFar.toFixed(4) + '=' + calc.E[state.pair].toFixed(4) + '\\approx 2\\times' + pVal.toFixed(4) + '\\)';
+    } else if (step === 4) {
+      rows += bridgeRow('#c4b5fd', '6 组 Eᵢ', '每个方向一个方程', '见右侧表');
+      rows += bridgeRow('#93c5fd', '汇总', '\\(X=\\frac{1}{3}\\sum E_i\\cos\\theta_i\\)', calc.X.toFixed(4));
+      rows += bridgeRow('#d8b4fe', '汇总', '\\(Y=\\frac{1}{3}\\sum E_i\\sin\\theta_i\\)', calc.Y.toFixed(4));
+      chain = '<span class="c-green">形</span>：6 个方向的「差值」像 6 条方程，联立反解出偏心向量<br>' +
+        '<span class="c-cyan">数</span>：程序输出 \\(X=' + calc.X.toFixed(4) + ',\\;Y=' + calc.Y.toFixed(4) + '\\)';
+    }
+
+    document.getElementById('bridgeRows').innerHTML = rows;
+    document.getElementById('bridgeChain').innerHTML = chain;
+    if (window.renderMathInElement) {
+      renderMathInElement(document.getElementById('mathBridge'), {
+        delimiters: [{left: '\\(', right: '\\)', display: false}],
+        throwOnError: false
+      });
+    }
+  }
+
+  function updateUI(calc, theory2, thDeg, alphaDeg, phiDeg, pVal, xCos, ySin, Rlen, pk, pkOpp, phi, th) {
+    const cap = document.getElementById('stepCaption');
+    cap.innerHTML = STEP_TEXT[state.step];
+
+    updateMathBridge(state.step, state.Ex, state.Ey, thDeg, alphaDeg, phiDeg, Rlen, pVal, xCos, ySin, pk, pkOpp, calc, theory2, state.C, th);
+
+    document.getElementById('angleBox').innerHTML =
+      '<div>测量方向 <span class="highlight">θ = ' + thDeg + '°</span>（点 ' + pk + ' 侧）</div>' +
+      '<div>偏心方向 <span class="highlight">α = ' + alphaDeg.toFixed(1) + '°</span></div>' +
+      '<div>夹角 <span class="highlight">φ = ' + Math.abs(phiDeg).toFixed(1) + '°</span></div>' +
+      '<div>|E| = ' + Rlen.toFixed(4) + '</div>' +
+      '<div>投影 = Xcosθ+Ysinθ = <span class="highlight">' + pVal.toFixed(4) + '</span></div>' +
+      '<div>= |E|·cosφ = ' + (Rlen * Math.cos(phi)).toFixed(4) + '</div>' +
+      '<div>Xcosθ = ' + xCos.toFixed(4) + '</div>' +
+      '<div>Ysinθ = ' + ySin.toFixed(4) + '</div>';
+
+    const eiBody = document.getElementById('eiTable');
+    let eiHtml = '';
+    for (let i = 0; i < 6; i++) {
+      const t2 = 2 * proj(state.Ex, state.Ey, THETA[i]);
+      const hl = i === state.pair ? ' style="background:#1e3a5f"' : '';
+      eiHtml += '<tr' + hl + '><td>' + (i + 1) + '</td><td>' + calc.E[i].toFixed(4) + '</td><td>' + t2.toFixed(4) + '</td></tr>';
+    }
+    eiBody.innerHTML = eiHtml;
+
+    document.getElementById('resultBox').innerHTML =
+      '<div>演示输入: X=' + state.Ex.toFixed(4) + ', Y=' + state.Ey.toFixed(4) + '</div>' +
+      '<div class="highlight">程序算出: X=' + calc.X.toFixed(4) + ', Y=' + calc.Y.toFixed(4) + '</div>' +
+      '<div>当前对径 E' + pk + ' = ' + calc.E[state.pair].toFixed(4) + ' ≈ 2×投影 ' + theory2.toFixed(4) + '</div>';
+  }
+
+  const at = document.getElementById('angleTable');
+  for (let i = 0; i < 6; i++) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td>' + (i + 1) + '</td><td>' + (i + 1) + '↔' + (i + 7) + '</td><td>' + THETA_DEG[i] + '</td><td>' + Math.cos(THETA[i]).toFixed(3) + '</td><td>' + Math.sin(THETA[i]).toFixed(3) + '</td>';
+    at.appendChild(tr);
+  }
+
+  const pb = document.getElementById('pairBtns');
+  for (let i = 0; i < 6; i++) {
+    const b = document.createElement('button');
+    b.textContent = (i + 1) + '↔' + (i + 7);
+    if (i === 0) b.classList.add('active');
+    b.onclick = () => {
+      state.pair = i;
+      pb.querySelectorAll('button').forEach((x, j) => x.classList.toggle('active', j === i));
+      drawMain();
+    };
+    pb.appendChild(b);
+  }
+
+  document.getElementById('stepBtns').addEventListener('click', e => {
+    if (e.target.tagName !== 'BUTTON') return;
+    state.step = +e.target.dataset.step;
+    document.querySelectorAll('#stepBtns button').forEach(b => b.classList.toggle('active', b === e.target));
+    drawMain();
+  });
+
+  ['slX', 'slY', 'slC'].forEach(id => {
+    document.getElementById(id).addEventListener('input', e => {
+      const v = +e.target.value;
+      if (id === 'slX') { state.Ex = v; document.getElementById('vx').textContent = v.toFixed(2); }
+      if (id === 'slY') { state.Ey = v; document.getElementById('vy').textContent = v.toFixed(2); }
+      if (id === 'slC') { state.C = v; document.getElementById('vC').textContent = v.toFixed(2); }
+      drawMain();
+    });
+  });
+
+  /* ========== 零基础故事模式（不用想象旋转） ========== */
+  const storyCanvas = document.getElementById('storyCanvas');
+  const sctx = storyCanvas.getContext('2d');
+  let storyScene = 0;
+  let storyAutoTimer = null;
+
+  const STORY_NARR = [
+    '想象一个<strong>圆盘</strong>应该中心在 O，但实际中心偏到了右边（橙点 C′）。<br>' +
+    '在<strong>左边</strong>测量（点1）：距离变<em>远</em>，读数 P₁ <span class="key">变大</span>。<br>' +
+    '在<strong>正对面右边</strong>测量（点7）：距离变<em>近</em>，读数 P₇ <span class="key">变小</span>。<br>' +
+    '→ 你不需要想角度，只要记住：<span class="key">一头多、一头少</span>，这就是偏心在这条直径上的效果。',
+    '把「在某个方向测量」想成<strong>一根水平尺子</strong>（见下图灰线）。<br>' +
+    '偏心就像一根斜着的木棍 E；你在尺子上只关心<strong>落点多远</strong>——这叫<strong>投影</strong>。<br>' +
+    '从 C′ 垂直落到尺子上的点 F，O 到 F 的长度 = 投影。<br>' +
+    '→ 还是不用转圈，就是「在指定方向上量多远」。',
+    '公式看起来吓人，其实就一件事：<strong>投影 = 蓝段 + 紫段</strong>。<br>' +
+    '蓝段 = X×cosθ：偏心里「往右那部分」在这个方向占多少。<br>' +
+    '紫段 = Y×sinθ：偏心里「往上那部分」在这个方向占多少。<br>' +
+    '→ cosθ、sinθ 不用想象旋转，当成<strong>查表系数</strong>即可（右侧角度表已写好）。',
+    '现场你手里只有<strong>表格数字</strong>，完全可以先不管图：<br>' +
+    '① 取对径两点 Pᵢ 和 Pᵢ₊₆　② 相减得 Eᵢ = Pᵢ − Pᵢ₊₆<br>' +
+    '在理想情况下 Eᵢ ≈ <span class="key">2 × 投影</span>（共同尺寸 C 被减掉）。<br>' +
+    '→ 程序不除 2，但<strong>方向</strong>和投影一致，后面汇总用的就是这个 Eᵢ。',
+    '6 个方向各算一个 Eᵢ，相当于 6 次「投票」告诉计算机：偏心往哪偏。<br>' +
+    '公式 X = (1/3)Σ Eᵢ·cosθᵢ，Y = (1/3)Σ Eᵢ·sinθᵢ 就是把 6 票<strong>合成</strong>一个 (X,Y)。<br>' +
+    '→ 你只需理解：多方向测量 → 对径相减 → 加权平均 → 得到偏心。'
+  ];
+
+  const STORY_ANALOGY = [
+    '<b>生活比喻：</b>两人面对面站在圆桌两侧，圆心往你这边挪了，你离桌子更远、对面的人更近。',
+    '<b>生活比喻：</b>下午太阳斜照，立一根棍子，你看的是<strong>地上影子的长度</strong>，不是棍子本身多长。',
+    '<b>生活比喻：</b>你走「先向东 3 步、再向北 4 步」，别人问你在东北方向前进了多少——要把两步<strong>分别折算</strong>再加。',
+    '<b>生活比喻：</b>两台秤称同一根棍两端，读数差 = 中间偏了多少；秤的零点误差（C）两边一样，相减就没了。',
+    '<b>生活比喻：</b>6 个人站在圆周不同位置同时说「圆心往我这偏了多少」，程序把 6 句话<strong>综合成一句</strong> (X,Y)。'
+  ];
+
+  function drawStory() {
+    const w = storyCanvas.width, h = storyCanvas.height;
+    const Ex = state.Ex, Ey = state.Ey, C = state.C;
+    const pair = state.pair;
+    const th = THETA[pair];
+    const thDeg = THETA_DEG[pair];
+    const pk = pair + 1, pkOpp = pk + 6;
+    const pVal = proj(Ex, Ey, th);
+    const xCos = Ex * Math.cos(th);
+    const ySin = Ey * Math.sin(th);
+    const pNear = idealP(pk, Ex, Ey, C);
+    const pFar = idealP(pkOpp, Ex, Ey, C);
+    const ei = pNear - pFar;
+    const points = [];
+    for (let k = 1; k <= 12; k++) points.push(idealP(k, Ex, Ey, C));
+    const calc = computeFromP(points);
+
+    document.getElementById('storyNarration').innerHTML = STORY_NARR[storyScene];
+    document.getElementById('storyAnalogy').innerHTML = STORY_ANALOGY[storyScene];
+
+    sctx.fillStyle = '#0a0e14';
+    sctx.fillRect(0, 0, w, h);
+
+    if (storyScene === 0) drawStoryScene0(w, h, pk, pkOpp, pNear, pFar, C);
+    else if (storyScene === 1) drawStoryScene1(w, h, Ex, Ey, pVal, thDeg);
+    else if (storyScene === 2) drawStoryScene2(w, h, Ex, Ey, xCos, ySin, pVal, thDeg);
+    else if (storyScene === 3) drawStoryScene3(w, h, pk, pkOpp, pNear, pFar, ei, pVal);
+    else drawStoryScene4(w, h, calc, THETA_DEG);
+  }
+
+  function drawStoryScene0(w, h, pk, pkOpp, pNear, pFar, C) {
+    const cy = h / 2 + 10, ox = w / 2;
+    sctx.strokeStyle = '#334155';
+    sctx.lineWidth = 2;
+    sctx.beginPath();
+    sctx.arc(ox, cy, 80, 0, Math.PI * 2);
+    sctx.stroke();
+    sctx.fillStyle = '#3d9cf5';
+    sctx.beginPath();
+    sctx.arc(ox, cy, 8, 0, Math.PI * 2);
+    sctx.fill();
+    sctx.fillStyle = '#f59e42';
+    sctx.beginPath();
+    sctx.arc(ox + state.Ex * 280, cy - state.Ey * 280, 8, 0, Math.PI * 2);
+    sctx.fill();
+
+    const leftX = ox - 95, rightX = ox + 95;
+    sctx.fillStyle = '#f472b6';
+    sctx.beginPath();
+    sctx.arc(leftX, cy, 10, 0, Math.PI * 2);
+    sctx.fill();
+    sctx.beginPath();
+    sctx.arc(rightX, cy, 10, 0, Math.PI * 2);
+    sctx.fill();
+
+    sctx.font = 'bold 14px "Microsoft YaHei", sans-serif';
+    sctx.fillStyle = '#fda4af';
+    sctx.fillText('点' + pk + '  P=' + pNear.toFixed(3) + ' ↑偏大', leftX - 55, cy - 25);
+    sctx.fillText('点' + pkOpp + '  P=' + pFar.toFixed(3) + ' ↓偏小', rightX - 55, cy - 25);
+    sctx.fillStyle = '#93c5fd';
+    sctx.fillText('O 标准圆心', ox - 30, cy + 30);
+    sctx.fillStyle = '#fdba74';
+    sctx.fillText('C′ 实际圆心偏了', ox + state.Ex * 280 - 40, cy - state.Ey * 280 - 15);
+
+    sctx.strokeStyle = '#fde047';
+    sctx.lineWidth = 2;
+    sctx.setLineDash([6, 4]);
+    sctx.beginPath();
+    sctx.moveTo(leftX, cy);
+    sctx.lineTo(rightX, cy);
+    sctx.stroke();
+    sctx.setLineDash([]);
+    sctx.fillStyle = '#fde047';
+    sctx.font = '13px "Microsoft YaHei", sans-serif';
+    sctx.fillText('← 同一条直径，一头远一头近 →', ox - 100, cy + 50);
+  }
+
+  function drawStoryScene1(w, h, Ex, Ey, pVal, thDeg) {
+    const ox = 80, oy = h - 80;
+    const sc = 200 / Math.max(Math.abs(Ex), Math.abs(Ey), 0.08);
+    const fx = ox + pVal * (200 / Math.max(Math.abs(pVal), 0.01));
+    const acx = ox + Ex * sc, acy = oy - Ey * sc;
+
+    sctx.strokeStyle = '#64748b';
+    sctx.lineWidth = 2;
+    sctx.beginPath();
+    sctx.moveTo(40, oy);
+    sctx.lineTo(w - 40, oy);
+    sctx.stroke();
+    sctx.fillStyle = '#94a3b8';
+    sctx.font = '13px sans-serif';
+    sctx.fillText('尺子（测量方向 θ=' + thDeg + '°）', w / 2 - 80, oy + 35);
+
+    drawArrow(sctx, ox, oy, acx, acy, '#34d399', 2.5);
+    sctx.setLineDash([5, 4]);
+    sctx.strokeStyle = '#cbd5e1';
+    sctx.lineWidth = 1.5;
+    sctx.beginPath();
+    sctx.moveTo(acx, acy);
+    sctx.lineTo(fx, oy);
+    sctx.stroke();
+    sctx.setLineDash([]);
+
+    sctx.fillStyle = '#3d9cf5';
+    sctx.beginPath();
+    sctx.arc(ox, oy, 7, 0, Math.PI * 2);
+    sctx.fill();
+    sctx.fillStyle = '#f59e42';
+    sctx.beginPath();
+    sctx.arc(acx, acy, 7, 0, Math.PI * 2);
+    sctx.fill();
+    sctx.fillStyle = '#fef08a';
+    sctx.beginPath();
+    sctx.arc(fx, oy, 6, 0, Math.PI * 2);
+    sctx.fill();
+
+    sctx.fillStyle = '#e2e8f0';
+    sctx.font = 'bold 15px "Microsoft YaHei", sans-serif';
+    sctx.fillText('O', ox - 5, oy + 22);
+    sctx.fillText('C′', acx + 8, acy - 5);
+    sctx.fillText('F 投影落点', fx + 8, oy - 8);
+    sctx.fillStyle = '#fde047';
+    sctx.fillText('投影长度 = ' + pVal.toFixed(4), (ox + fx) / 2 - 50, oy - 25);
+  }
+
+  function drawStoryScene2(w, h, Ex, Ey, xCos, ySin, pVal, thDeg) {
+    const ox = 100, oy = h - 90;
+    const asc = 180 / Math.max(Math.abs(xCos), Math.abs(ySin), Math.abs(pVal), 0.015);
+    const x1 = ox + xCos * asc;
+    const x2 = ox + pVal * asc;
+
+    sctx.strokeStyle = '#475569';
+    sctx.beginPath();
+    sctx.moveTo(50, oy);
+    sctx.lineTo(w - 50, oy);
+    sctx.stroke();
+
+    sctx.lineWidth = 12;
+    sctx.lineCap = 'round';
+    sctx.strokeStyle = '#60a5fa';
+    sctx.beginPath();
+    sctx.moveTo(ox, oy);
+    sctx.lineTo(x1, oy);
+    sctx.stroke();
+    sctx.strokeStyle = '#c084fc';
+    sctx.beginPath();
+    sctx.moveTo(x1, oy);
+    sctx.lineTo(x2, oy);
+    sctx.stroke();
+    sctx.lineCap = 'butt';
+
+    sctx.fillStyle = '#93c5fd';
+    sctx.font = 'bold 14px "Microsoft YaHei", sans-serif';
+    sctx.fillText('① X·cosθ = ' + Ex.toFixed(2) + '×' + Math.cos(THETA[state.pair]).toFixed(3) + ' = ' + xCos.toFixed(4), ox, oy - 50);
+    sctx.fillStyle = '#d8b4fe';
+    sctx.fillText('② Y·sinθ = ' + Ey.toFixed(2) + '×' + Math.sin(THETA[state.pair]).toFixed(3) + ' = ' + ySin.toFixed(4), ox, oy - 28);
+    sctx.fillStyle = '#fde047';
+    sctx.fillText('① + ② = 投影 ' + pVal.toFixed(4), ox, oy - 75);
+
+    sctx.font = '12px sans-serif';
+    sctx.fillStyle = '#8fa3b8';
+    sctx.fillText('（θ=' + thDeg + '° 时查表得 cos、sin，不用脑补旋转）', ox, oy + 30);
+  }
+
+  function drawStoryScene3(w, h, pk, pkOpp, pNear, pFar, ei, pVal) {
+    const boxW = 140, y0 = 60;
+    const xs = [w / 2 - 170, w / 2, w / 2 + 170];
+
+    sctx.font = 'bold 16px "Microsoft YaHei", sans-serif';
+    sctx.fillStyle = '#f472b6';
+    sctx.fillText('P' + pk + ' = ' + pNear.toFixed(4), xs[0] - 50, y0);
+    sctx.fillStyle = '#a78bfa';
+    sctx.fillText('P' + pkOpp + ' = ' + pFar.toFixed(4), xs[2] - 50, y0);
+
+    sctx.strokeStyle = '#475569';
+    sctx.lineWidth = 1;
+    [xs[0], xs[2]].forEach(x => {
+      sctx.strokeRect(x - boxW / 2, y0 + 15, boxW, 80);
+      const bh = (x === xs[0] ? pNear : pFar) * 40;
+      sctx.fillStyle = x === xs[0] ? '#f472b6' : '#a78bfa';
+      sctx.fillRect(x - boxW / 2 + 10, y0 + 95 - bh, boxW - 20, bh);
+    });
+
+    sctx.fillStyle = '#fde047';
+    sctx.font = 'bold 18px "Microsoft YaHei", sans-serif';
+    sctx.fillText('E' + pk + ' = ' + ei.toFixed(4), xs[1] - 55, y0 + 50);
+    sctx.font = '14px sans-serif';
+    sctx.fillStyle = '#6ee7b7';
+    sctx.fillText('≈ 2×投影 ' + (2 * pVal).toFixed(4), xs[1] - 60, y0 + 80);
+
+    sctx.strokeStyle = '#fde047';
+    sctx.lineWidth = 2;
+    sctx.beginPath();
+    sctx.moveTo(xs[0] + boxW / 2, y0 + 55);
+    sctx.lineTo(xs[1] - 40, y0 + 55);
+    sctx.moveTo(xs[2] - boxW / 2, y0 + 55);
+    sctx.lineTo(xs[1] + 40, y0 + 55);
+    sctx.stroke();
+    sctx.fillStyle = '#94a3b8';
+    sctx.font = '13px sans-serif';
+    sctx.fillText('相减', xs[1] - 15, y0 + 48);
+
+    sctx.fillStyle = '#8fa3b8';
+    sctx.fillText('共同偏置 C 两边都有，减掉了', w / 2 - 100, h - 25);
+  }
+
+  function drawStoryScene4(w, h, calc, thetaDeg) {
+    const cols = 6;
+    const cw = (w - 80) / cols;
+    const y0 = 70;
+    sctx.font = '12px sans-serif';
+    for (let i = 0; i < 6; i++) {
+      const x = 40 + i * cw + cw / 2;
+      const ei = calc.E[i];
+      const bh = Math.min(80, Math.abs(ei) * 200);
+      sctx.fillStyle = '#60a5fa';
+      sctx.fillRect(x - 20, y0 + 80 - bh, 40, bh);
+      sctx.fillStyle = '#cbd5e1';
+      sctx.fillText('E' + (i + 1), x - 8, y0 + 100);
+      sctx.fillText(thetaDeg[i] + '°', x - 12, y0 + 115);
+      sctx.fillStyle = '#93c5fd';
+      sctx.fillText(ei.toFixed(3), x - 18, y0 + 75 - bh);
+    }
+    sctx.fillStyle = '#6ee7b7';
+    sctx.font = 'bold 16px "Microsoft YaHei", sans-serif';
+    sctx.fillText('汇总 →  X = ' + calc.X.toFixed(4) + ' ,  Y = ' + calc.Y.toFixed(4), w / 2 - 130, h - 40);
+    sctx.font = '13px sans-serif';
+    sctx.fillStyle = '#8fa3b8';
+    sctx.fillText('6 个方向的差值，加权平均成最终偏心', w / 2 - 100, h - 18);
+  }
+
+  document.getElementById('storyNav').addEventListener('click', e => {
+    if (!e.target.dataset.scene && e.target.id !== 'storyAuto') return;
+    if (e.target.id === 'storyAuto') {
+      if (storyAutoTimer) {
+        clearInterval(storyAutoTimer);
+        storyAutoTimer = null;
+        e.target.textContent = '▶ 自动播放';
+        return;
+      }
+      e.target.textContent = '⏸ 停止播放';
+      storyAutoTimer = setInterval(() => {
+        storyScene = (storyScene + 1) % 5;
+        document.querySelectorAll('#storyNav button[data-scene]').forEach(b =>
+          b.classList.toggle('active', +b.dataset.scene === storyScene));
+        drawStory();
+      }, 6000);
+      return;
+    }
+    storyScene = +e.target.dataset.scene;
+    document.querySelectorAll('#storyNav button[data-scene]').forEach(b =>
+      b.classList.toggle('active', b === e.target));
+    drawStory();
+  });
+
+  document.querySelectorAll('.preset-btns button').forEach(b => {
+    b.onclick = () => {
+      state.Ex = +b.dataset.ex;
+      state.Ey = +b.dataset.ey;
+      document.getElementById('slX').value = state.Ex;
+      document.getElementById('slY').value = state.Ey;
+      document.getElementById('vx').textContent = state.Ex.toFixed(2);
+      document.getElementById('vy').textContent = state.Ey.toFixed(2);
+      drawMain();
+    };
+  });
+
+  drawMain();
+  }
+})();
+</script>
+</body>
+</html>
