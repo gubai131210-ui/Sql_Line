@@ -22,8 +22,8 @@
             <Setter Property="Margin" Value="0,0,0,8"/>
         </Style>
         <Style x:Key="ChartViewToggle" TargetType="RadioButton">
-            <Setter Property="Padding" Value="10,3"/>
-            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Setter Property="Padding" Value="8,2"/>
+            <Setter Property="Margin" Value="0,0,4,0"/>
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
@@ -824,7 +824,6 @@
                 <Grid DataContext="{Binding DataAnalysis}">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
 
@@ -841,43 +840,28 @@
                                          VerticalContentAlignment="Center" Margin="0,0,12,0"/>
                                 <Button Content="查询" Padding="12,4" Margin="0,0,8,0"
                                         Command="{Binding QueryCommand}"/>
-                                <Button Content="回填事件" Padding="10,4" Margin="0,0,12,0"
+                                <Button Content="回填事件" Padding="10,4" Margin="0,0,10,0"
                                         Command="{Binding BackfillCommand}"
                                         ToolTip="历史数据按 SN 重算 PushPoint/PushEvent（需先执行新 SQL）"/>
                                 <TextBlock Text="{Binding AvgMaxCorrectionText}"
                                            FontSize="13" FontWeight="SemiBold"
                                            Foreground="#3D9CF5"
-                                           VerticalAlignment="Center" Margin="0,0,10,0"
+                                           VerticalAlignment="Center" Margin="0,0,8,0"
                                            ToolTip="{Binding AvgMaxCorrectionToolTip}"/>
                                 <TextBlock Text="{Binding ZeroCorrectionPercentText}"
                                            FontSize="13" FontWeight="SemiBold"
                                            Foreground="#34D399"
-                                           VerticalAlignment="Center" Margin="0,0,10,0"
+                                           VerticalAlignment="Center" Margin="0,0,8,0"
                                            ToolTip="{Binding ZeroCorrectionPercentToolTip}"/>
                                 <TextBlock Text="{Binding HighCorrectionPercentText}"
                                            FontSize="13" FontWeight="SemiBold"
                                            Foreground="#F59E42"
                                            VerticalAlignment="Center" Margin="0,0,12,0"
                                            ToolTip="{Binding HighCorrectionPercentToolTip}"/>
-                            </StackPanel>
-                            <TextBlock Text="{Binding StatusMessage}" VerticalAlignment="Center"
-                                       Foreground="#52616B" TextTrimming="CharacterEllipsis"/>
-                        </DockPanel>
-                    </Border>
-
-                    <Border Grid.Row="1" Style="{StaticResource PanelBorder}" Padding="8,4" Margin="0,0,0,4">
-                        <DockPanel>
-                            <TextBlock DockPanel.Dock="Left" Text="视图"
-                                       VerticalAlignment="Center" Margin="0,0,10,0"
-                                       Foreground="#52616B" FontSize="12"/>
-                            <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center"
-                                       FontSize="11" Foreground="#7A8790"
-                                       Text="双击图可全屏，Esc 退出"/>
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <RadioButton Content="全部" Style="{StaticResource ChartViewToggle}"
                                              GroupName="AnalysisChartView"
                                              IsChecked="{Binding IsViewAll, Mode=TwoWay}"
-                                             ToolTip="2×3 总览六图"/>
+                                             ToolTip="2×3 总览六图；双击图可全屏，Esc 退出"/>
                                 <RadioButton Content="图1" Style="{StaticResource ChartViewToggle}"
                                              GroupName="AnalysisChartView"
                                              IsChecked="{Binding IsView1, Mode=TwoWay}"
@@ -903,10 +887,13 @@
                                              IsChecked="{Binding IsView6, Mode=TwoWay}"
                                              ToolTip="PushRatePct 箱线"/>
                             </StackPanel>
+                            <TextBlock Text="{Binding StatusMessage}" VerticalAlignment="Center"
+                                       Foreground="#52616B" TextTrimming="CharacterEllipsis"
+                                       Margin="8,0,0,0"/>
                         </DockPanel>
                     </Border>
 
-                    <Grid Grid.Row="2">
+                    <Grid Grid.Row="1">
                         <!-- 总览 2×3 -->
                         <Grid Visibility="{Binding IsOverviewVisible, Converter={StaticResource BoolToVis}}">
                             <Grid.RowDefinitions>

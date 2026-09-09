@@ -34,7 +34,7 @@ namespace Sql_Line.ViewModels
 
         private string _startText;
         private string _endText;
-        private string _statusMessage = "请选择起止时间后查询。";
+        private string _statusMessage = string.Empty;
         private string _avgMaxCorrectionText = KpiEmpty;
         private string _zeroCorrectionPercentText = KpiEmpty;
         private string _highCorrectionPercentText = KpiEmpty;
@@ -249,8 +249,7 @@ namespace Sql_Line.ViewModels
                 {
                     ApplyKpis(sns.Count, avg, zeroPct, highPct);
                     ApplyCacheToCharts(_cache);
-                    StatusMessage = "SN=" + sns.Count + "，事件=" + events.Count
-                        + "，SPC间隔=" + _options.SpcIntervalMinutes + "分钟";
+                    StatusMessage = string.Empty;
                 });
             }
             catch (OperationCanceledException)
@@ -344,7 +343,7 @@ namespace Sql_Line.ViewModels
                 }
                 else
                 {
-                    StatusMessage = "回填完成，事件数≈" + resultHolder.EventCount + "。请重新查询。";
+                    StatusMessage = "回填完成，请重新查询。";
                 }
             }
             catch (Exception ex)
