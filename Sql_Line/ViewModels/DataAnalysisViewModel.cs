@@ -47,6 +47,8 @@ namespace Sql_Line.ViewModels
         private int _scatterPushPointFilter;
         private int _selectedChartView;
         private int? _fullscreenChartIndex;
+        /// <summary>为 true 时所有 PlotView 解绑 Model，避免 OxyPlot 双绑卡死。</summary>
+        private bool _detachPlotModels;
 
         public DataAnalysisViewModel(
             AppOptions options,
@@ -149,9 +151,12 @@ namespace Sql_Line.ViewModels
         public PlotModel Chart4ForOverview => OverviewModel(4);
         public PlotModel Chart5ForOverview => OverviewModel(5);
         public PlotModel Chart6ForOverview => OverviewModel(6);
-        public PlotModel SingleChartModel => IsSingleVisible ? GetChart(_selectedChartView) : null;
+        public PlotModel SingleChartModel =>
+            (!_detachPlotModels && IsSingleVisible) ? GetChart(_selectedChartView) : null;
         public PlotModel FullscreenChartModel =>
-            _fullscreenChartIndex.HasValue ? GetChart(_fullscreenChartIndex.Value) : null;
+            (!_detachPlotModels && _fullscreenChartIndex.HasValue)
+                ? GetChart(_fullscreenChartIndex.Value)
+                : null;
 
         public int ScatterPushPointFilter
         {
@@ -174,7 +179,7 @@ namespace Sql_Line.ViewModels
             try { _cts?.Cancel(); } catch { }
             _dispatcher.Invoke(() =>
             {
-                ExitFullscreen();
+                ExitFullscreen(rebindDeferred: false);
                 ClearKpis();
                 Chart1 = _charts.BuildEmpty("图1");
                 Chart2 = _charts.BuildEmpty("图2");
@@ -188,18 +193,48 @@ namespace Sql_Line.ViewModels
         public void EnterFullscreen(int chartIndex)
         {
             if (chartIndex < 1 || chartIndex > 6) return;
-            if (_fullscreenChartIndex == chartIndex) return;
-            _fullscreenChartIndex = chartIndex;
-            NotifyViewModeProperties();
+            if (_fullscreenChartIndex == chartIndex && !_detachPlotModels) return;
+
+            // 先让总览/单图彻底放开 Model，再挂到全屏 PlotView
+            _detachPlotModels = true;
             NotifyChartPresentation();
+
+            _dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+            {
+                _fullscreenChartIndex = chartIndex;
+                _detachPlotModels = false;
+                NotifyViewModeProperties();
+                NotifyChartPresentation();
+            }));
         }
 
         public void ExitFullscreen()
         {
-            if (!_fullscreenChartIndex.HasValue) return;
+            ExitFullscreen(rebindDeferred: true);
+        }
+
+        private void ExitFullscreen(bool rebindDeferred)
+        {
+            if (!_fullscreenChartIndex.HasValue && !_detachPlotModels) return;
+
+            // 先解绑全屏，避免与总览同时持有同一 PlotModel（OxyPlot 会卡死）
             _fullscreenChartIndex = null;
+            _detachPlotModels = true;
             NotifyViewModeProperties();
             NotifyChartPresentation();
+
+            if (!rebindDeferred)
+            {
+                _detachPlotModels = false;
+                NotifyChartPresentation();
+                return;
+            }
+
+            _dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+            {
+                _detachPlotModels = false;
+                NotifyChartPresentation();
+            }));
         }
 
         private async Task QueryAsync()
@@ -416,6 +451,7 @@ namespace Sql_Line.ViewModels
 
         private PlotModel OverviewModel(int index)
         {
+            if (_detachPlotModels) return null;
             if (!IsOverviewVisible) return null;
             if (_fullscreenChartIndex == index) return null;
             return GetChart(index);
@@ -469,14 +505,15 @@ namespace Sql_Line.ViewModels
 
         private void NotifyChartPresentation()
         {
+            // 先通知全屏解绑，再通知总览/单图挂回，降低同帧双绑概率
+            OnPropertyChanged(nameof(FullscreenChartModel));
+            OnPropertyChanged(nameof(SingleChartModel));
             OnPropertyChanged(nameof(Chart1ForOverview));
             OnPropertyChanged(nameof(Chart2ForOverview));
             OnPropertyChanged(nameof(Chart3ForOverview));
             OnPropertyChanged(nameof(Chart4ForOverview));
             OnPropertyChanged(nameof(Chart5ForOverview));
             OnPropertyChanged(nameof(Chart6ForOverview));
-            OnPropertyChanged(nameof(SingleChartModel));
-            OnPropertyChanged(nameof(FullscreenChartModel));
         }
 
         private bool TryParseRange(out DateTime start, out DateTime end)
