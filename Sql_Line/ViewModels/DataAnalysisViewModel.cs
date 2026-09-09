@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Threading;
@@ -44,7 +44,9 @@ namespace Sql_Line.ViewModels
         private PlotModel _chart4;
         private PlotModel _chart5;
         private PlotModel _chart6;
-        private int _scatterPushPointFilter; // 0=全部
+        private int _scatterPushPointFilter;
+        private int _selectedChartView;
+        private int? _fullscreenChartIndex;
 
         public DataAnalysisViewModel(
             AppOptions options,
@@ -79,106 +81,77 @@ namespace Sql_Line.ViewModels
 
             QueryCommand = new AsyncRelayCommand(QueryAsync);
             BackfillCommand = new AsyncRelayCommand(BackfillAsync);
+            ExitFullscreenCommand = new RelayCommand(ExitFullscreen);
         }
 
         public ObservableCollection<ScatterPointChoice> ScatterPointChoices { get; }
-
         public IAsyncRelayCommand QueryCommand { get; }
         public IAsyncRelayCommand BackfillCommand { get; }
+        public IRelayCommand ExitFullscreenCommand { get; }
 
-        public string StartText
-        {
-            get => _startText;
-            set => SetProperty(ref _startText, value);
-        }
-
-        public string EndText
-        {
-            get => _endText;
-            set => SetProperty(ref _endText, value);
-        }
-
-        public string StatusMessage
-        {
-            get => _statusMessage;
-            private set => SetProperty(ref _statusMessage, value);
-        }
-
-        /// <summary>窗内每 SN MAX(CC) 再平均（对齐折线页）。</summary>
-        public string AvgMaxCorrectionText
-        {
-            get => _avgMaxCorrectionText;
-            private set => SetProperty(ref _avgMaxCorrectionText, value);
-        }
-
-        /// <summary>全历史 MAX(CC)=0 的 SN 占比（对齐图1）。</summary>
-        public string ZeroCorrectionPercentText
-        {
-            get => _zeroCorrectionPercentText;
-            private set => SetProperty(ref _zeroCorrectionPercentText, value);
-        }
-
-        /// <summary>全历史 MAX(CC)&gt;N 的 SN 占比（对齐图1）。</summary>
-        public string HighCorrectionPercentText
-        {
-            get => _highCorrectionPercentText;
-            private set => SetProperty(ref _highCorrectionPercentText, value);
-        }
+        public string StartText { get => _startText; set => SetProperty(ref _startText, value); }
+        public string EndText { get => _endText; set => SetProperty(ref _endText, value); }
+        public string StatusMessage { get => _statusMessage; private set => SetProperty(ref _statusMessage, value); }
+        public string AvgMaxCorrectionText { get => _avgMaxCorrectionText; private set => SetProperty(ref _avgMaxCorrectionText, value); }
+        public string ZeroCorrectionPercentText { get => _zeroCorrectionPercentText; private set => SetProperty(ref _zeroCorrectionPercentText, value); }
+        public string HighCorrectionPercentText { get => _highCorrectionPercentText; private set => SetProperty(ref _highCorrectionPercentText, value); }
 
         public string AvgMaxCorrectionToolTip =>
-            "平均整形次数（窗内）\n"
-            + "窗内出现过的 SN：对每个 SN 取时间窗内 MAX(CorrectionCount)，再求平均。\n"
-            + "与折线图页 KPI 同一口径（过程口径）。";
-
+            "平均整形次数（窗内）\n窗内出现过的 SN：对每个 SN 取时间窗内 MAX(CorrectionCount)，再求平均。\n与折线图页 KPI 同一口径（过程口径）。";
         public string ZeroCorrectionPercentToolTip =>
-            "零次占比（全历史）\n"
-            + "窗内出现过的 SN：对每个 SN 取全历史 MAX(CorrectionCount)（=图1 最终推动次数），\n"
-            + "其中等于 0 的 SN 数 / 窗内 SN 总数 ×100%。";
-
+            "零次占比（全历史）\n窗内出现过的 SN：对每个 SN 取全历史 MAX(CorrectionCount)（=图1 最终推动次数），\n其中等于 0 的 SN 数 / 窗内 SN 总数 ×100%。";
         public string HighCorrectionPercentToolTip =>
-            "高次占比（全历史）\n"
-            + "窗内出现过的 SN：全历史 MAX(CorrectionCount) 大于 "
+            "高次占比（全历史）\n窗内出现过的 SN：全历史 MAX(CorrectionCount) 大于 "
             + _options.HighCorrectionCountThreshold
-            + " 的 SN 数 / 窗内 SN 总数 ×100%。\n"
-            + "门槛来自 App.config「高修正次数阈值」（当前 N="
+            + " 的 SN 数 / 窗内 SN 总数 ×100%。\n门槛来自 App.config「高修正次数阈值」（当前 N="
             + _options.HighCorrectionCountThreshold
             + "，比较用 >）。与图1 终态口径一致。";
 
-        public PlotModel Chart1
+        public int SelectedChartView
         {
-            get => _chart1;
-            private set => SetProperty(ref _chart1, value);
+            get => _selectedChartView;
+            set
+            {
+                if (value < 0 || value > 6) return;
+                if (!SetProperty(ref _selectedChartView, value)) return;
+                NotifyViewModeProperties();
+                NotifyChartPresentation();
+            }
         }
 
-        public PlotModel Chart2
-        {
-            get => _chart2;
-            private set => SetProperty(ref _chart2, value);
-        }
+        public bool IsViewAll { get => _selectedChartView == 0; set { if (value) SelectedChartView = 0; } }
+        public bool IsView1 { get => _selectedChartView == 1; set { if (value) SelectedChartView = 1; } }
+        public bool IsView2 { get => _selectedChartView == 2; set { if (value) SelectedChartView = 2; } }
+        public bool IsView3 { get => _selectedChartView == 3; set { if (value) SelectedChartView = 3; } }
+        public bool IsView4 { get => _selectedChartView == 4; set { if (value) SelectedChartView = 4; } }
+        public bool IsView5 { get => _selectedChartView == 5; set { if (value) SelectedChartView = 5; } }
+        public bool IsView6 { get => _selectedChartView == 6; set { if (value) SelectedChartView = 6; } }
 
-        public PlotModel Chart3
-        {
-            get => _chart3;
-            private set => SetProperty(ref _chart3, value);
-        }
+        public bool IsOverviewVisible => _selectedChartView == 0 && !_fullscreenChartIndex.HasValue;
+        public bool IsSingleVisible => _selectedChartView >= 1 && _selectedChartView <= 6 && !_fullscreenChartIndex.HasValue;
+        public bool IsFullscreenVisible => _fullscreenChartIndex.HasValue;
+        public bool IsSingleScatterFilterVisible => IsSingleVisible && _selectedChartView == 4;
+        public bool IsFullscreenScatterFilterVisible => IsFullscreenVisible && _fullscreenChartIndex == 4;
+        public string SingleChartTitle => GetChartTitle(_selectedChartView);
+        public string FullscreenChartTitle =>
+            _fullscreenChartIndex.HasValue ? GetChartTitle(_fullscreenChartIndex.Value) : string.Empty;
 
-        public PlotModel Chart4
-        {
-            get => _chart4;
-            private set => SetProperty(ref _chart4, value);
-        }
+        public PlotModel Chart1 { get => _chart1; private set { if (SetProperty(ref _chart1, value)) NotifyChartPresentation(); } }
+        public PlotModel Chart2 { get => _chart2; private set { if (SetProperty(ref _chart2, value)) NotifyChartPresentation(); } }
+        public PlotModel Chart3 { get => _chart3; private set { if (SetProperty(ref _chart3, value)) NotifyChartPresentation(); } }
+        public PlotModel Chart4 { get => _chart4; private set { if (SetProperty(ref _chart4, value)) NotifyChartPresentation(); } }
+        public PlotModel Chart5 { get => _chart5; private set { if (SetProperty(ref _chart5, value)) NotifyChartPresentation(); } }
+        public PlotModel Chart6 { get => _chart6; private set { if (SetProperty(ref _chart6, value)) NotifyChartPresentation(); } }
 
-        public PlotModel Chart5
-        {
-            get => _chart5;
-            private set => SetProperty(ref _chart5, value);
-        }
-
-        public PlotModel Chart6
-        {
-            get => _chart6;
-            private set => SetProperty(ref _chart6, value);
-        }
+        public PlotModel Chart1ForOverview => OverviewModel(1);
+        public PlotModel Chart2ForOverview => OverviewModel(2);
+        public PlotModel Chart3ForOverview => OverviewModel(3);
+        public PlotModel Chart4ForOverview => OverviewModel(4);
+        public PlotModel Chart5ForOverview => OverviewModel(5);
+        public PlotModel Chart6ForOverview => OverviewModel(6);
+        public PlotModel SingleChartModel => IsSingleVisible ? GetChart(_selectedChartView) : null;
+        public PlotModel FullscreenChartModel =>
+            _fullscreenChartIndex.HasValue ? GetChart(_fullscreenChartIndex.Value) : null;
 
         public int ScatterPushPointFilter
         {
@@ -194,16 +167,14 @@ namespace Sql_Line.ViewModels
 
         public string SpcIntervalHint => "SPC间隔 " + _options.SpcIntervalMinutes + " 分钟（App.config）";
 
-        public Task EnterPageAsync()
-        {
-            return Task.CompletedTask;
-        }
+        public Task EnterPageAsync() => Task.CompletedTask;
 
         public void LeavePage()
         {
-            try { _cts?.Cancel(); } catch { /* ignore */ }
+            try { _cts?.Cancel(); } catch { }
             _dispatcher.Invoke(() =>
             {
+                ExitFullscreen();
                 ClearKpis();
                 Chart1 = _charts.BuildEmpty("图1");
                 Chart2 = _charts.BuildEmpty("图2");
@@ -212,6 +183,23 @@ namespace Sql_Line.ViewModels
                 Chart5 = _charts.BuildEmpty("图5");
                 Chart6 = _charts.BuildEmpty("图6");
             });
+        }
+
+        public void EnterFullscreen(int chartIndex)
+        {
+            if (chartIndex < 1 || chartIndex > 6) return;
+            if (_fullscreenChartIndex == chartIndex) return;
+            _fullscreenChartIndex = chartIndex;
+            NotifyViewModeProperties();
+            NotifyChartPresentation();
+        }
+
+        public void ExitFullscreen()
+        {
+            if (!_fullscreenChartIndex.HasValue) return;
+            _fullscreenChartIndex = null;
+            NotifyViewModeProperties();
+            NotifyChartPresentation();
         }
 
         private async Task QueryAsync()
@@ -247,10 +235,7 @@ namespace Sql_Line.ViewModels
                 var events = await eventsTask.ConfigureAwait(false);
 
                 DataAnalysisAggregator.ComputeFinalPushSharePercents(
-                    sns,
-                    _options.HighCorrectionCountThreshold,
-                    out var zeroPct,
-                    out var highPct);
+                    sns, _options.HighCorrectionCountThreshold, out var zeroPct, out var highPct);
 
                 _cache = new DataAnalysisCache
                 {
@@ -300,15 +285,9 @@ namespace Sql_Line.ViewModels
                 {
                     var window = new BackfillProgressWindow();
                     var owner = Application.Current?.MainWindow;
-                    if (owner != null)
-                    {
-                        window.Owner = owner;
-                    }
+                    if (owner != null) window.Owner = owner;
 
-                    window.CancelRequested += () =>
-                    {
-                        try { cts.Cancel(); } catch { /* ignore */ }
-                    };
+                    window.CancelRequested += () => { try { cts.Cancel(); } catch { } };
 
                     var progress = new Progress<(int Done, int Total, string CurrentSn)>(report =>
                     {
@@ -409,10 +388,7 @@ namespace Sql_Line.ViewModels
 
         private void ApplyCacheToCharts(DataAnalysisCache cache)
         {
-            if (cache == null)
-            {
-                return;
-            }
+            if (cache == null) return;
 
             var hist = DataAnalysisAggregator.BuildFinalPushCountHistogram(cache.SnSummaries);
             var pointCounts = DataAnalysisAggregator.BuildPushPointCounts(cache.Events);
@@ -433,14 +409,75 @@ namespace Sql_Line.ViewModels
 
         private void RebuildScatterFromCache()
         {
-            if (_cache?.Events == null)
-            {
-                return;
-            }
-
+            if (_cache?.Events == null) return;
             Chart4 = _charts.BuildDfVsRateScatter(
                 _cache.Events,
                 ScatterPushPointFilter <= 0 ? (int?)null : ScatterPushPointFilter);
+        }
+
+        private PlotModel OverviewModel(int index)
+        {
+            if (!IsOverviewVisible) return null;
+            if (_fullscreenChartIndex == index) return null;
+            return GetChart(index);
+        }
+
+        private PlotModel GetChart(int index)
+        {
+            switch (index)
+            {
+                case 1: return _chart1;
+                case 2: return _chart2;
+                case 3: return _chart3;
+                case 4: return _chart4;
+                case 5: return _chart5;
+                case 6: return _chart6;
+                default: return null;
+            }
+        }
+
+        private static string GetChartTitle(int index)
+        {
+            switch (index)
+            {
+                case 1: return "图1 最终推动次数分布";
+                case 2: return "图2 点位推动次数";
+                case 3: return "图3 推不动/过推率";
+                case 4: return "图4 DFBefore×推动率";
+                case 5: return "图5 平均推动次数 SPC";
+                case 6: return "图6 PushRatePct 箱线";
+                default: return "全部六图";
+            }
+        }
+
+        private void NotifyViewModeProperties()
+        {
+            OnPropertyChanged(nameof(IsViewAll));
+            OnPropertyChanged(nameof(IsView1));
+            OnPropertyChanged(nameof(IsView2));
+            OnPropertyChanged(nameof(IsView3));
+            OnPropertyChanged(nameof(IsView4));
+            OnPropertyChanged(nameof(IsView5));
+            OnPropertyChanged(nameof(IsView6));
+            OnPropertyChanged(nameof(IsOverviewVisible));
+            OnPropertyChanged(nameof(IsSingleVisible));
+            OnPropertyChanged(nameof(IsFullscreenVisible));
+            OnPropertyChanged(nameof(IsSingleScatterFilterVisible));
+            OnPropertyChanged(nameof(IsFullscreenScatterFilterVisible));
+            OnPropertyChanged(nameof(SingleChartTitle));
+            OnPropertyChanged(nameof(FullscreenChartTitle));
+        }
+
+        private void NotifyChartPresentation()
+        {
+            OnPropertyChanged(nameof(Chart1ForOverview));
+            OnPropertyChanged(nameof(Chart2ForOverview));
+            OnPropertyChanged(nameof(Chart3ForOverview));
+            OnPropertyChanged(nameof(Chart4ForOverview));
+            OnPropertyChanged(nameof(Chart5ForOverview));
+            OnPropertyChanged(nameof(Chart6ForOverview));
+            OnPropertyChanged(nameof(SingleChartModel));
+            OnPropertyChanged(nameof(FullscreenChartModel));
         }
 
         private bool TryParseRange(out DateTime start, out DateTime end)
