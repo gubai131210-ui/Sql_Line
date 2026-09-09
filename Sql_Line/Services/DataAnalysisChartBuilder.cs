@@ -28,7 +28,9 @@ namespace Sql_Line.Services
                 Subtitle = "窗内出现过的SN；次数=全历史MAX(修正次数)；含0次",
                 SubtitleFontSize = 9
             };
-            var cat = new CategoryAxis { Position = AxisPosition.Bottom, Angle = 0 };
+
+            // OxyPlot 2.x：BarSeries 要求 CategoryAxis 在 Y（Left），数值轴在 Bottom（横条）
+            var cat = new CategoryAxis { Position = AxisPosition.Left };
             foreach (var label in DataAnalysisAggregator.PushCountBucketLabels)
             {
                 cat.Labels.Add(label);
@@ -37,7 +39,7 @@ namespace Sql_Line.Services
             model.Axes.Add(cat);
             model.Axes.Add(new LinearAxis
             {
-                Position = AxisPosition.Left,
+                Position = AxisPosition.Bottom,
                 Title = "SN数",
                 MinimumPadding = 0.05,
                 AbsoluteMinimum = 0
@@ -62,7 +64,7 @@ namespace Sql_Line.Services
                 Title = "图2：P1～P12 实际推动点位次数",
                 TitleFontSize = 12
             };
-            var cat = new CategoryAxis { Position = AxisPosition.Bottom };
+            var cat = new CategoryAxis { Position = AxisPosition.Left };
             for (var i = 1; i <= 12; i++)
             {
                 cat.Labels.Add("P" + i);
@@ -71,7 +73,7 @@ namespace Sql_Line.Services
             model.Axes.Add(cat);
             model.Axes.Add(new LinearAxis
             {
-                Position = AxisPosition.Left,
+                Position = AxisPosition.Bottom,
                 Title = "次数",
                 AbsoluteMinimum = 0
             });
@@ -99,7 +101,7 @@ namespace Sql_Line.Services
                 LegendPosition = OxyPlot.Legends.LegendPosition.RightTop,
                 LegendPlacement = OxyPlot.Legends.LegendPlacement.Inside
             });
-            var cat = new CategoryAxis { Position = AxisPosition.Bottom };
+            var cat = new CategoryAxis { Position = AxisPosition.Left };
             for (var i = 1; i <= 12; i++)
             {
                 cat.Labels.Add("P" + i);
@@ -108,7 +110,7 @@ namespace Sql_Line.Services
             model.Axes.Add(cat);
             model.Axes.Add(new LinearAxis
             {
-                Position = AxisPosition.Left,
+                Position = AxisPosition.Bottom,
                 Title = "%",
                 AbsoluteMinimum = 0
             });

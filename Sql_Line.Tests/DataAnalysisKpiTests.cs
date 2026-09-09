@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using NUnit.Framework;
+using OxyPlot;
 using Sql_Line.Helpers;
 using Sql_Line.Models;
+using Sql_Line.Services;
 
 namespace Sql_Line.Tests
 {
@@ -35,6 +37,16 @@ namespace Sql_Line.Tests
 
             Assert.That(zeroPct, Is.Null);
             Assert.That(highPct, Is.Null);
+        }
+
+        [Test]
+        public void BarCharts_Update_DoesNotThrow_CategoryAxisOnLeft()
+        {
+            // OxyPlot 2.x：BarSeries 要求 CategoryAxis 在 Y(Left)；Update 会触发校验
+            var charts = new DataAnalysisChartBuilder();
+            Assert.DoesNotThrow(() => ((IPlotModel)charts.BuildPushCountHistogram(new int[8])).Update(true));
+            Assert.DoesNotThrow(() => ((IPlotModel)charts.BuildPushPointCounts(new int[12])).Update(true));
+            Assert.DoesNotThrow(() => ((IPlotModel)charts.BuildPointRates(new double[12], new double[12])).Update(true));
         }
     }
 }
