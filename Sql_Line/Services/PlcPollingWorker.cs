@@ -193,7 +193,8 @@ namespace Sql_Line.Services
 
             decimal? eccentricX = null;
             decimal? eccentricY = null;
-            EccentricityXyCalculator.TryComputeDecimal(points, out eccentricX, out eccentricY);
+            decimal? eccentricD = null;
+            EccentricityXyCalculator.TryComputeDecimal(points, out eccentricX, out eccentricY, out eccentricD);
 
             return new ShapingRecord
             {
@@ -207,6 +208,7 @@ namespace Sql_Line.Services
                 MaxEccentricVal = Math.Round(maxEccentricValRaw * 0.01m, 4),
                 EccentricX = eccentricX,
                 EccentricY = eccentricY,
+                EccentricD = eccentricD,
                 CollectTime = DateTime.Now,
                 Points = points
             };

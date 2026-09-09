@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Sql_Line.Models
 {
@@ -76,6 +77,12 @@ namespace Sql_Line.Models
 
         /// <summary>入料对比 MES 雷达最大值。</summary>
         public double IncomingMesRadarMax { get; set; } = 1;
+
+        /// <summary>数据分析页 SPC 分桶间隔（分钟），来自 App.config「SPC间隔分钟」。</summary>
+        public int SpcIntervalMinutes { get; set; } = 60;
+
+        /// <summary>数据分析页高次占比门槛：全历史 MAX(CC) &gt; 该值；来自「高修正次数阈值」。</summary>
+        public int HighCorrectionCountThreshold { get; set; } = 4;
     }
 
     /// <summary>SnMesProfile.MesSyncStatus</summary>
@@ -147,9 +154,72 @@ namespace Sql_Line.Models
         public decimal? EccentricX { get; set; }
         /// <summary>偏心拟合 Y（机台角序）；非法点数时为 null。</summary>
         public decimal? EccentricY { get; set; }
+        /// <summary>偏移直径 D=2√(X²+Y²)；X/Y 缺失时为 null。</summary>
+        public decimal? EccentricD { get; set; }
+        /// <summary>上一刀推动点（=上一笔 MaxEccentricPos）；CC=0 为 null。</summary>
+        public byte? PushPoint { get; set; }
+        /// <summary>PushPoint 所属对径 1～6。</summary>
+        public byte? PushPairIndex { get; set; }
+        /// <summary>上一刀目标对径在 Before 上的 DF。</summary>
+        public decimal? PushDf { get; set; }
         public DateTime CollectTime { get; set; }
         public DateTime CreatedAt { get; set; }
         public decimal[] Points { get; set; } = new decimal[12];
+    }
+
+    public sealed class ShapingPushEvent
+    {
+        public long Id { get; set; }
+        public string SN { get; set; } = string.Empty;
+        public long BeforeRecordId { get; set; }
+        public long AfterRecordId { get; set; }
+        public byte PushPoint { get; set; }
+        public byte PushPairIndex { get; set; }
+        public decimal DfBefore { get; set; }
+        public decimal DfAfter { get; set; }
+        public decimal DfImprovement { get; set; }
+        public decimal? PushRatePct { get; set; }
+        public decimal? DeltaX { get; set; }
+        public decimal? DeltaY { get; set; }
+        public decimal? MoveResponse { get; set; }
+        public int SamePointPushCount { get; set; }
+        public bool IsRepeatPush { get; set; }
+        public byte RepeatPushLevel { get; set; }
+        public bool LowResponseFlag { get; set; }
+        public bool OvershootFlag { get; set; }
+        public bool IsDuplicateCorrectionCount { get; set; }
+        public int RuleVersion { get; set; }
+        public DateTime ComputedAt { get; set; }
+    }
+
+    /// <summary>数据分析：窗内出现过的 SN 及其全历史最大修正次数。</summary>
+    public sealed class SnFinalSummary
+    {
+        public string SN { get; set; } = string.Empty;
+        public int TotalPushCount { get; set; }
+        /// <summary>用于 SPC 分桶：窗内该 SN 最后一条 CollectTime。</summary>
+        public DateTime BucketTime { get; set; }
+    }
+
+    public sealed class PushEventAnalysisRow
+    {
+        public long Id { get; set; }
+        public string SN { get; set; } = string.Empty;
+        public byte PushPoint { get; set; }
+        public decimal DfBefore { get; set; }
+        public decimal DfAfter { get; set; }
+        public decimal? PushRatePct { get; set; }
+        public bool LowResponseFlag { get; set; }
+        public bool OvershootFlag { get; set; }
+        public DateTime AfterCollectTime { get; set; }
+    }
+
+    public sealed class DataAnalysisCache
+    {
+        public DateTime Start { get; set; }
+        public DateTime End { get; set; }
+        public IReadOnlyList<SnFinalSummary> SnSummaries { get; set; }
+        public IReadOnlyList<PushEventAnalysisRow> Events { get; set; }
     }
 
     public sealed class ShapingPoint
@@ -180,6 +250,7 @@ namespace Sql_Line.Models
         public decimal MaxEccentricVal { get; set; }
         public decimal? EccentricX { get; set; }
         public decimal? EccentricY { get; set; }
+        public decimal? EccentricD { get; set; }
         public decimal Point1 { get; set; }
         public decimal Point2 { get; set; }
         public decimal Point3 { get; set; }
@@ -213,6 +284,7 @@ namespace Sql_Line.Models
         public decimal? TongxinDifference12 { get; set; }
         public decimal? MesEccentricX { get; set; }
         public decimal? MesEccentricY { get; set; }
+        public decimal? MesEccentricD { get; set; }
         public MesSyncStatus MesSyncStatus { get; set; }
         public DateTime? MesSyncTime { get; set; }
         public string MesLastError { get; set; }
@@ -290,6 +362,7 @@ namespace Sql_Line.Models
         public decimal? TongxinDifference12 { get; set; }
         public decimal? MesEccentricX { get; set; }
         public decimal? MesEccentricY { get; set; }
+        public decimal? MesEccentricD { get; set; }
 
         public static SnMesProfileQueryRow FromProfile(SnMesProfile profile)
         {
@@ -320,7 +393,8 @@ namespace Sql_Line.Models
                 TongxinDifference11 = profile.TongxinDifference11,
                 TongxinDifference12 = profile.TongxinDifference12,
                 MesEccentricX = profile.MesEccentricX,
-                MesEccentricY = profile.MesEccentricY
+                MesEccentricY = profile.MesEccentricY,
+                MesEccentricD = profile.MesEccentricD
             };
         }
     }

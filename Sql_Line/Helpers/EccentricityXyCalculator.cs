@@ -177,6 +177,22 @@ namespace Sql_Line.Helpers
 
         {
 
+            return TryComputeDecimal(points12, out eccentricX, out eccentricY, out _);
+
+        }
+
+        /// <summary>成功时返回 X/Y 及偏移直径 D=2√(X²+Y²)。</summary>
+
+        public static bool TryComputeDecimal(
+            decimal[] points12,
+            out decimal? eccentricX,
+            out decimal? eccentricY,
+            out decimal? eccentricD)
+
+        {
+
+            eccentricD = null;
+
             if (!TryCompute(points12, out var x, out var y))
 
             {
@@ -195,7 +211,51 @@ namespace Sql_Line.Helpers
 
             eccentricY = RoundStored(y);
 
+            eccentricD = ComputeOffsetDiameter(eccentricX, eccentricY);
+
             return true;
+
+        }
+
+        /// <summary>偏移直径 D = 2√(X²+Y²)；X 或 Y 缺失时返回 null。</summary>
+
+        public static decimal? ComputeOffsetDiameter(decimal? x, decimal? y)
+
+        {
+
+            if (!x.HasValue || !y.HasValue)
+
+            {
+
+                return null;
+
+            }
+
+
+
+            return ComputeOffsetDiameter((double)x.Value, (double)y.Value);
+
+        }
+
+        /// <summary>偏移直径 D = 2√(X²+Y²)；X 或 Y 缺失时返回 null。</summary>
+
+        public static decimal? ComputeOffsetDiameter(double? x, double? y)
+
+        {
+
+            if (!x.HasValue || !y.HasValue)
+
+            {
+
+                return null;
+
+            }
+
+
+
+            var d = 2.0 * Math.Sqrt(x.Value * x.Value + y.Value * y.Value);
+
+            return RoundStored(d);
 
         }
 
@@ -212,8 +272,19 @@ namespace Sql_Line.Helpers
         /// <summary>12 槽位全非 null 时计算；否则返回 false。</summary>
         public static bool TryComputeFromSlots(decimal?[] slots, out decimal? eccentricX, out decimal? eccentricY)
         {
+            return TryComputeFromSlots(slots, out eccentricX, out eccentricY, out _);
+        }
+
+        /// <summary>12 槽位全非 null 时计算 X/Y/D；否则返回 false。</summary>
+        public static bool TryComputeFromSlots(
+            decimal?[] slots,
+            out decimal? eccentricX,
+            out decimal? eccentricY,
+            out decimal? eccentricD)
+        {
             eccentricX = null;
             eccentricY = null;
+            eccentricD = null;
             if (slots == null || slots.Length != 12)
             {
                 return false;
@@ -230,11 +301,21 @@ namespace Sql_Line.Helpers
                 points[i] = slots[i].Value;
             }
 
-            return TryComputeDecimal(points, out eccentricX, out eccentricY);
+            return TryComputeDecimal(points, out eccentricX, out eccentricY, out eccentricD);
         }
 
-        /// <summary>MES 原始 difference1～12：ToRadarSlots 后逐项 Abs，再拟合 X/Y。</summary>
+        /// <summary>MES 原始 difference1～12：ToRadarSlots 后逐项 Abs，再拟合 X/Y/D。</summary>
         public static bool TryComputeMesFromRaw(decimal?[] mesDifferences, out decimal? eccentricX, out decimal? eccentricY)
+        {
+            return TryComputeMesFromRaw(mesDifferences, out eccentricX, out eccentricY, out _);
+        }
+
+        /// <summary>MES 原始 difference1～12：ToRadarSlots 后逐项 Abs，再拟合 X/Y/D。</summary>
+        public static bool TryComputeMesFromRaw(
+            decimal?[] mesDifferences,
+            out decimal? eccentricX,
+            out decimal? eccentricY,
+            out decimal? eccentricD)
         {
             var slots = MesPlcPointMapper.ToRadarSlots(mesDifferences);
             var absSlots = new decimal?[12];
@@ -243,7 +324,7 @@ namespace Sql_Line.Helpers
                 absSlots[i] = slots[i].HasValue ? Math.Abs(slots[i].Value) : (decimal?)null;
             }
 
-            return TryComputeFromSlots(absSlots, out eccentricX, out eccentricY);
+            return TryComputeFromSlots(absSlots, out eccentricX, out eccentricY, out eccentricD);
         }
 
         public static string FormatLegend(double? value)

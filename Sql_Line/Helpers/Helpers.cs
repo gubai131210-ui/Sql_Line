@@ -45,7 +45,9 @@ namespace Sql_Line.Helpers
                 ConcentricShapingPlcRadarMin = double.Parse(Get("同心度整形PLC雷达图最小值", "0")),
                 ConcentricShapingPlcRadarMax = double.Parse(Get("同心度整形PLC雷达图最大值", "1")),
                 IncomingMesRadarMin = double.Parse(Get("入料MES雷达最小值", "0")),
-                IncomingMesRadarMax = double.Parse(Get("入料MES雷达最大值", "1"))
+                IncomingMesRadarMax = double.Parse(Get("入料MES雷达最大值", "1")),
+                SpcIntervalMinutes = Math.Max(1, int.Parse(Get("SPC间隔分钟", "60"))),
+                HighCorrectionCountThreshold = Math.Max(0, int.Parse(Get("高修正次数阈值", "4")))
             };
         }
 

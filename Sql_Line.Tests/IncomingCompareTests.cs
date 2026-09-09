@@ -121,18 +121,23 @@ namespace Sql_Line.Tests
         [Test]
         public void FormatXyLine_ShowsDeltaWhenBothSidesPresent()
         {
-            var text = IncomingEccentricSummary.FormatXyLine(-0.5m, 0.866m, -0.48m, 0.85m);
+            var text = IncomingEccentricSummary.FormatXyLine(
+                -0.5m, 0.866m, 2m,
+                -0.48m, 0.85m, 1.96m);
             Assert.That(text, Does.Contain("偏心XY："));
             Assert.That(text, Does.Contain("PLC X="));
+            Assert.That(text, Does.Contain("PLC D="));
             Assert.That(text, Does.Contain("MES X="));
+            Assert.That(text, Does.Contain("MES D="));
             Assert.That(text, Does.Contain("ΔX="));
             Assert.That(text, Does.Contain("ΔY="));
+            Assert.That(text, Does.Contain("ΔD="));
         }
 
         [Test]
         public void FormatXyLine_MissingMes_ShowsDash()
         {
-            var text = IncomingEccentricSummary.FormatXyLine(-0.5m, 0.866m, null, null);
+            var text = IncomingEccentricSummary.FormatXyLine(-0.5m, 0.866m, 2m, null, null, null);
             Assert.That(text, Does.Contain("MES —"));
             Assert.That(text, Does.Not.Contain("ΔX="));
         }
@@ -141,9 +146,11 @@ namespace Sql_Line.Tests
         public void BuildCombinedSummary_IncludesBiasAndXy()
         {
             var bias = new RadarBiasSummary { Text = "偏心摘要：同向" };
-            var combined = IncomingEccentricSummary.BuildCombinedSummary(bias, -0.5m, 0.866m, -0.5m, 0.866m);
+            var combined = IncomingEccentricSummary.BuildCombinedSummary(
+                bias, -0.5m, 0.866m, 2m, -0.5m, 0.866m, 2m);
             Assert.That(combined, Does.Contain("偏心摘要：同向"));
             Assert.That(combined, Does.Contain("偏心XY："));
+            Assert.That(combined, Does.Contain("D="));
         }
     }
 

@@ -82,7 +82,7 @@ namespace Sql_Line.Services
                 "tongxin difference1", "tongxin difference2", "tongxin difference3", "tongxin difference4",
                 "tongxin difference5", "tongxin difference6", "tongxin difference7", "tongxin difference8",
                 "tongxin difference9", "tongxin difference10", "tongxin difference11", "tongxin difference12",
-                "MesEccentricX", "MesEccentricY"
+                "MesEccentricX", "MesEccentricY", "MesEccentricD"
             };
 
             using (var package = new ExcelPackage())
@@ -120,6 +120,7 @@ namespace Sql_Line.Services
                     sheet.Cells[row, 19].Value = item.TongxinDifference12;
                     sheet.Cells[row, 20].Value = EccentricityXyCalculator.FormatExport(item.MesEccentricX);
                     sheet.Cells[row, 21].Value = EccentricityXyCalculator.FormatExport(item.MesEccentricY);
+                    sheet.Cells[row, 22].Value = EccentricityXyCalculator.FormatExport(item.MesEccentricD);
                 }
 
                 if (rows.Count > 0)
@@ -148,18 +149,19 @@ namespace Sql_Line.Services
             sheet.Cells[row, 9].Value = item.MaxEccentricVal;
             sheet.Cells[row, 10].Value = EccentricityXyCalculator.FormatExport(item.EccentricX);
             sheet.Cells[row, 11].Value = EccentricityXyCalculator.FormatExport(item.EccentricY);
-            sheet.Cells[row, 12].Value = item.Point1;
-            sheet.Cells[row, 13].Value = item.Point2;
-            sheet.Cells[row, 14].Value = item.Point3;
-            sheet.Cells[row, 15].Value = item.Point4;
-            sheet.Cells[row, 16].Value = item.Point5;
-            sheet.Cells[row, 17].Value = item.Point6;
-            sheet.Cells[row, 18].Value = item.Point7;
-            sheet.Cells[row, 19].Value = item.Point8;
-            sheet.Cells[row, 20].Value = item.Point9;
-            sheet.Cells[row, 21].Value = item.Point10;
-            sheet.Cells[row, 22].Value = item.Point11;
-            sheet.Cells[row, 23].Value = item.Point12;
+            sheet.Cells[row, 12].Value = EccentricityXyCalculator.FormatExport(item.EccentricD);
+            sheet.Cells[row, 13].Value = item.Point1;
+            sheet.Cells[row, 14].Value = item.Point2;
+            sheet.Cells[row, 15].Value = item.Point3;
+            sheet.Cells[row, 16].Value = item.Point4;
+            sheet.Cells[row, 17].Value = item.Point5;
+            sheet.Cells[row, 18].Value = item.Point6;
+            sheet.Cells[row, 19].Value = item.Point7;
+            sheet.Cells[row, 20].Value = item.Point8;
+            sheet.Cells[row, 21].Value = item.Point9;
+            sheet.Cells[row, 22].Value = item.Point10;
+            sheet.Cells[row, 23].Value = item.Point11;
+            sheet.Cells[row, 24].Value = item.Point12;
         }
     }
 }

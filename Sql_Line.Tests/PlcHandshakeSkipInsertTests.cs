@@ -129,6 +129,25 @@ namespace Sql_Line.Tests
             {
                 return Task.FromResult(0d);
             }
+
+            public Task<IReadOnlyList<SnFinalSummary>> QuerySnFinalSummariesAsync(DateTime start, DateTime end, CancellationToken cancellationToken)
+            {
+                return Task.FromResult((IReadOnlyList<SnFinalSummary>)Array.Empty<SnFinalSummary>());
+            }
+
+            public Task<IReadOnlyList<PushEventAnalysisRow>> QueryPushEventsForAnalysisAsync(DateTime start, DateTime end, CancellationToken cancellationToken)
+            {
+                return Task.FromResult((IReadOnlyList<PushEventAnalysisRow>)Array.Empty<PushEventAnalysisRow>());
+            }
+
+            public Task<int> BackfillPushAnalyticsAsync(
+                string snOrNull,
+                IProgress<(int Done, int Total, string CurrentSn)> progress,
+                CancellationToken cancellationToken)
+            {
+                progress?.Report((0, 0, string.Empty));
+                return Task.FromResult(0);
+            }
         }
 
         private sealed class FakeLogger : IAppLogger

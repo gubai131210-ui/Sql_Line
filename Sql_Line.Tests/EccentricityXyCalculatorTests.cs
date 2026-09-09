@@ -260,6 +260,32 @@ namespace Sql_Line.Tests
         }
 
         [Test]
+        public void TryComputeDecimal_WithDiameter_ReturnsOffsetDiameter()
+        {
+            var pts = new decimal[12];
+            pts[0] = 3m;
+
+            Assert.That(
+                EccentricityXyCalculator.TryComputeDecimal(pts, out var dx, out var dy, out var dd),
+                Is.True);
+            Assert.That(dd, Is.EqualTo(2.00000000m));
+        }
+
+        [Test]
+        public void ComputeOffsetDiameter_ReturnsNullWhenXyMissing()
+        {
+            Assert.That(EccentricityXyCalculator.ComputeOffsetDiameter(null, 1m), Is.Null);
+            Assert.That(EccentricityXyCalculator.ComputeOffsetDiameter(1m, null), Is.Null);
+        }
+
+        [Test]
+        public void ComputeOffsetDiameter_MatchesPythagoreanFormula()
+        {
+            var d = EccentricityXyCalculator.ComputeOffsetDiameter(-0.5m, 0.86602540m);
+            Assert.That(d, Is.EqualTo(2.00000000m));
+        }
+
+        [Test]
         public void TryComputeFromSlots_AllNull_ReturnsFalse()
         {
             var slots = new decimal?[12];

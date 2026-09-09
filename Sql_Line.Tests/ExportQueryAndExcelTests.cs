@@ -31,6 +31,7 @@ namespace Sql_Line.Tests
                 MaxEccentricVal = 0.12m,
                 EccentricX = -0.50000000m,
                 EccentricY = 0.86602540m,
+                EccentricD = 2.00000000m,
                 Points = pts
             };
 
@@ -46,14 +47,16 @@ namespace Sql_Line.Tests
             Assert.That(row.MaxEccentricVal, Is.EqualTo(0.12m));
             Assert.That(row.EccentricX, Is.EqualTo(-0.50000000m));
             Assert.That(row.EccentricY, Is.EqualTo(0.86602540m));
+            Assert.That(row.EccentricD, Is.EqualTo(2.00000000m));
             Assert.That(row.Point1, Is.EqualTo(0.1m));
             Assert.That(row.Point12, Is.EqualTo(1.2m));
-            Assert.That(ExportRowMapper.ColumnHeaders, Has.Length.EqualTo(23));
+            Assert.That(ExportRowMapper.ColumnHeaders, Has.Length.EqualTo(24));
             Assert.That(ExportRowMapper.ColumnHeaders[0], Is.EqualTo("SN"));
             Assert.That(ExportRowMapper.ColumnHeaders[1], Is.EqualTo("采集时间"));
             Assert.That(ExportRowMapper.ColumnHeaders[9], Is.EqualTo("偏心X"));
             Assert.That(ExportRowMapper.ColumnHeaders[10], Is.EqualTo("偏心Y"));
-            Assert.That(ExportRowMapper.ColumnHeaders[22], Is.EqualTo("点12"));
+            Assert.That(ExportRowMapper.ColumnHeaders[11], Is.EqualTo("偏心D"));
+            Assert.That(ExportRowMapper.ColumnHeaders[23], Is.EqualTo("点12"));
         }
     }
 
@@ -149,6 +152,7 @@ namespace Sql_Line.Tests
                 MaxEccentricVal = 0.01m,
                 EccentricX = -0.50000000m,
                 EccentricY = 0.86602540m,
+                EccentricD = 2.00000000m,
                 Point1 = 0.11m,
                 Point12 = 0.22m
             };
@@ -163,13 +167,15 @@ namespace Sql_Line.Tests
                     Assert.That(sheet.Cells[1, 1].Text, Is.EqualTo("SN"));
                     Assert.That(sheet.Cells[1, 2].Text, Is.EqualTo("采集时间"));
                     Assert.That(sheet.Cells[1, 10].Text, Is.EqualTo("偏心X"));
-                    Assert.That(sheet.Cells[1, 23].Text, Is.EqualTo("点12"));
+                    Assert.That(sheet.Cells[1, 12].Text, Is.EqualTo("偏心D"));
+                    Assert.That(sheet.Cells[1, 24].Text, Is.EqualTo("点12"));
                     Assert.That(sheet.Cells[2, 1].Text, Is.EqualTo("SN-X"));
                     Assert.That(sheet.Cells[2, 2].Text, Is.EqualTo("2026-08-26 09:30:00.456"));
                     Assert.That(sheet.Cells[2, 10].Text, Is.EqualTo("-0.50000000"));
                     Assert.That(sheet.Cells[2, 11].Text, Is.EqualTo("0.86602540"));
-                    Assert.That(Convert.ToDecimal(sheet.Cells[2, 12].Value), Is.EqualTo(0.11m));
-                    Assert.That(Convert.ToDecimal(sheet.Cells[2, 23].Value), Is.EqualTo(0.22m));
+                    Assert.That(sheet.Cells[2, 12].Text, Is.EqualTo("2.00000000"));
+                    Assert.That(Convert.ToDecimal(sheet.Cells[2, 13].Value), Is.EqualTo(0.11m));
+                    Assert.That(Convert.ToDecimal(sheet.Cells[2, 24].Value), Is.EqualTo(0.22m));
                 }
             }
             finally

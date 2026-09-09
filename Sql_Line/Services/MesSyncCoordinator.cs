@@ -110,14 +110,17 @@ namespace Sql_Line.Services
                     EccentricityXyCalculator.TryComputeMesFromRaw(
                         profile.TongxinDifferences,
                         out var mesX,
-                        out var mesY);
+                        out var mesY,
+                        out var mesD);
                     profile.MesEccentricX = mesX;
                     profile.MesEccentricY = mesY;
+                    profile.MesEccentricD = mesD;
                 }
                 else
                 {
                     profile.MesEccentricX = null;
                     profile.MesEccentricY = null;
+                    profile.MesEccentricD = null;
                 }
 
                 await _repository.UpdateMesResultAsync(

@@ -255,19 +255,29 @@ namespace Sql_Line.ViewModels
 
             var plcX = earliest?.EccentricX;
             var plcY = earliest?.EccentricY;
+            var plcD = earliest?.EccentricD;
             if (!plcX.HasValue || !plcY.HasValue)
             {
-                EccentricityXyCalculator.TryComputeFromSlots(plcSlots, out plcX, out plcY);
+                EccentricityXyCalculator.TryComputeFromSlots(plcSlots, out plcX, out plcY, out plcD);
+            }
+            else if (!plcD.HasValue)
+            {
+                plcD = EccentricityXyCalculator.ComputeOffsetDiameter(plcX, plcY);
             }
 
             var mesX = profile?.MesEccentricX;
             var mesY = profile?.MesEccentricY;
+            var mesD = profile?.MesEccentricD;
             if (!mesX.HasValue || !mesY.HasValue)
             {
-                EccentricityXyCalculator.TryComputeMesFromRaw(mesRaw, out mesX, out mesY);
+                EccentricityXyCalculator.TryComputeMesFromRaw(mesRaw, out mesX, out mesY, out mesD);
+            }
+            else if (!mesD.HasValue)
+            {
+                mesD = EccentricityXyCalculator.ComputeOffsetDiameter(mesX, mesY);
             }
 
-            BiasSummaryText = IncomingEccentricSummary.BuildCombinedSummary(bias, plcX, plcY, mesX, mesY);
+            BiasSummaryText = IncomingEccentricSummary.BuildCombinedSummary(bias, plcX, plcY, plcD, mesX, mesY, mesD);
 
             PlcPlotModel = RadarChartBuilder.BuildIncoming12(
                 sn + " · PLC最早",

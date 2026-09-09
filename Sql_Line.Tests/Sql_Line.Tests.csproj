@@ -51,6 +51,8 @@
     <Compile Include="SnMesProfileEnsureExistsTests.cs" />
     <Compile Include="IncomingCompareTests.cs" />
     <Compile Include="EccentricityXyCalculatorTests.cs" />
+    <Compile Include="PushAnalyticsCalculatorTests.cs" />
+    <Compile Include="DataAnalysisKpiTests.cs" />
     <Compile Include="PlcHandshakeSkipInsertTests.cs" />
   </ItemGroup>
   <ItemGroup>

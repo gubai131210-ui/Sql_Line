@@ -21,6 +21,7 @@ namespace Sql_Line.Helpers
             "最大偏心值",
             "偏心X",
             "偏心Y",
+            "偏心D",
             "点1", "点2", "点3", "点4", "点5", "点6",
             "点7", "点8", "点9", "点10", "点11", "点12"
         };
@@ -56,6 +57,7 @@ namespace Sql_Line.Helpers
                 MaxEccentricVal = record.MaxEccentricVal,
                 EccentricX = record.EccentricX,
                 EccentricY = record.EccentricY,
+                EccentricD = record.EccentricD,
                 Point1 = GetPoint(pts, 0),
                 Point2 = GetPoint(pts, 1),
                 Point3 = GetPoint(pts, 2),

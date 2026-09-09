@@ -218,14 +218,16 @@ namespace Sql_Line.Services
             foreach (var stroke in strokes.Where(s => s != null && s.IsVisible))
             {
                 var color = Palette[(Math.Max(1, stroke.StrokeIndex) - 1) % Palette.Length];
-                ResolveEccentricXy(stroke, out var ex, out var ey);
+                ResolveEccentricXy(stroke, out var ex, out var ey, out var ed);
                 var legendTitle = stroke.StrokeIndex.ToString()
-                    + " (X=" + EccentricityXyCalculator.FormatLegend(ex) + ", Y=" + EccentricityXyCalculator.FormatLegend(ey) + ")";
+                    + " (X=" + EccentricityXyCalculator.FormatLegend(ex)
+                    + ", Y=" + EccentricityXyCalculator.FormatLegend(ey)
+                    + ", D=" + EccentricityXyCalculator.FormatLegend(ed) + ")";
                 var series = CreateStrokeSeries(
                     legendTitle,
                     color,
                     "SN: {SN}\n笔序: {StrokeIndex}\n时间: {CollectTime:yyyy-MM-dd HH:mm:ss.fff}\n"
-                    + "偏心X: {EccentricXText}\n偏心Y: {EccentricYText}\n"
+                    + "偏心X: {EccentricXText}\n偏心Y: {EccentricYText}\n偏心D: {EccentricDText}\n"
                     + "轴: {AxisLabel}\n点{PointAIndex}量测值: {PointAValue:0.####}\n点{PointBIndex}量测值: {PointBValue:0.####}\n差值: {Value:0.####}");
 
                 var points = stroke.Points ?? new decimal[12];
@@ -253,7 +255,8 @@ namespace Sql_Line.Services
                         CollectTime = stroke.CollectTime,
                         SN = sn ?? string.Empty,
                         EccentricXText = EccentricityXyCalculator.FormatTooltip(ex),
-                        EccentricYText = EccentricityXyCalculator.FormatTooltip(ey)
+                        EccentricYText = EccentricityXyCalculator.FormatTooltip(ey),
+                        EccentricDText = EccentricityXyCalculator.FormatTooltip(ed)
                     });
                 }
 
@@ -265,10 +268,11 @@ namespace Sql_Line.Services
             return model;
         }
 
-        private static void ResolveEccentricXy(RadarStrokeSeries stroke, out double? x, out double? y)
+        private static void ResolveEccentricXy(RadarStrokeSeries stroke, out double? x, out double? y, out double? d)
         {
             x = null;
             y = null;
+            d = null;
             if (stroke == null)
             {
                 return;
@@ -278,6 +282,9 @@ namespace Sql_Line.Services
             {
                 x = (double)stroke.EccentricX.Value;
                 y = (double)stroke.EccentricY.Value;
+                d = stroke.EccentricD.HasValue
+                    ? (double)stroke.EccentricD.Value
+                    : (double?)EccentricityXyCalculator.ComputeOffsetDiameter(stroke.EccentricX, stroke.EccentricY);
                 return;
             }
 
@@ -285,6 +292,7 @@ namespace Sql_Line.Services
             {
                 x = cx;
                 y = cy;
+                d = (double?)EccentricityXyCalculator.ComputeOffsetDiameter(cx, cy);
             }
         }
 
@@ -416,7 +424,8 @@ namespace Sql_Line.Services
                 MesValueText = first.MesValueText,
                 MesItemLabel = first.MesItemLabel,
                 EccentricXText = first.EccentricXText,
-                EccentricYText = first.EccentricYText
+                EccentricYText = first.EccentricYText,
+                EccentricDText = first.EccentricDText
             });
         }
 
@@ -540,6 +549,7 @@ namespace Sql_Line.Services
         public bool IsVisible { get; set; } = true;
         public decimal? EccentricX { get; set; }
         public decimal? EccentricY { get; set; }
+        public decimal? EccentricD { get; set; }
     }
 
     public sealed class RadarPointItem
@@ -569,5 +579,7 @@ namespace Sql_Line.Services
         public string EccentricXText { get; set; }
         /// <summary>6 点图例/悬浮：偏心 Y 文本。</summary>
         public string EccentricYText { get; set; }
+        /// <summary>6 点图例/悬浮：偏移直径 D 文本。</summary>
+        public string EccentricDText { get; set; }
     }
 }

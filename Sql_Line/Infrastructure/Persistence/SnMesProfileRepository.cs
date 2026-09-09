@@ -97,7 +97,7 @@ SELECT SN, CaseSN,
     TongxinDifference1, TongxinDifference2, TongxinDifference3, TongxinDifference4,
     TongxinDifference5, TongxinDifference6, TongxinDifference7, TongxinDifference8,
     TongxinDifference9, TongxinDifference10, TongxinDifference11, TongxinDifference12,
-    MesEccentricX, MesEccentricY,
+    MesEccentricX, MesEccentricY, MesEccentricD,
     MesSyncStatus, MesSyncTime, MesLastError,
     FirstCollectTime, LastCollectTime, ShapingRecordCount, CreatedAt, UpdatedAt
 FROM dbo.SnMesProfile
@@ -123,7 +123,7 @@ SELECT SN, CaseSN,
     TongxinDifference1, TongxinDifference2, TongxinDifference3, TongxinDifference4,
     TongxinDifference5, TongxinDifference6, TongxinDifference7, TongxinDifference8,
     TongxinDifference9, TongxinDifference10, TongxinDifference11, TongxinDifference12,
-    MesEccentricX, MesEccentricY,
+    MesEccentricX, MesEccentricY, MesEccentricD,
     MesSyncStatus, MesSyncTime, MesLastError,
     FirstCollectTime, LastCollectTime, ShapingRecordCount, CreatedAt, UpdatedAt
 FROM dbo.SnMesProfile
@@ -181,6 +181,7 @@ SET CaseSN = @CaseSN,
     TongxinDifference12 = @TongxinDifference12,
     MesEccentricX = @MesEccentricX,
     MesEccentricY = @MesEccentricY,
+    MesEccentricD = @MesEccentricD,
     MesSyncStatus = @MesSyncStatus,
     MesSyncTime = SYSDATETIME(),
     MesLastError = @MesLastError,
@@ -212,6 +213,7 @@ WHERE SN = @SN;";
                             p.TongxinDifference12,
                             p.MesEccentricX,
                             p.MesEccentricY,
+                            p.MesEccentricD,
                             MesSyncStatus = (byte)status,
                             MesLastError = TruncateError(lastError)
                         },

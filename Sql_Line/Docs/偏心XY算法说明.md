@@ -8,7 +8,11 @@
 
 > 存储字段：`dbo.ShapingRecord.EccentricX` / `EccentricY`  
 
-> **交互原理说明（HTML）**：同目录 `偏心XY算法原理交互说明.html`，用浏览器打开可看投影动画。
+> **交互原理说明（HTML）**：  
+> - [`偏心XY基准圆心演示.html`](偏心XY基准圆心演示.html) — **推荐先看**：基准圆心 O vs 实际圆心 C，投影理解 X/Y  
+> - [`偏心XY算法原理交互说明.html`](偏心XY算法原理交互说明.html) — 谐波/投影数学细节  
+> - Python 科普动画（3Blue1Brown 分镜）：[`eccentric_xy_demo.py`](eccentric_xy_demo.py)  
+>   `python eccentric_xy_demo.py` — 8 幕逐步/自动播放，投影与谐波累加可视化；`--save` 导出 GIF
 
 
 
@@ -194,15 +198,41 @@ Y = \frac{1}{3}\sum_{i=1}^{6} E_i\sin\theta_i
 
 | 12 点雷达 | 图例圆度，逻辑不变 |
 
-| 6 点对径差雷达 | 径向 \(\lvert P_i-P_{i+6}\rvert\)；图例 `X,Y`（4 位去尾零）；悬浮 6 位 |
+| 6 点对径差雷达 | 径向 \(\lvert P_i-P_{i+6}\rvert\)；图例 `X,Y,D`（4 位去尾零）；悬浮 6 位 |
 
-| 入库 | Insert 前计算；已有库请执行 `ShapingRecord_WidenEccentricXY.sql` |
+| 入库 | Insert 前计算 X/Y/D；已有库请执行增量 SQL |
 
-| 历史 NULL | 刷新雷达按 Points 重算仅显示 |
+| 历史 NULL | 刷新雷达按 Points 重算 X/Y/D 仅显示 |
 
-| 入料对比摘要 | PLC/MES 偏心 X/Y（图例短格式）+ 可选 ΔX/ΔY |
+| 入料对比摘要 | PLC/MES 偏心 X/Y/D（图例短格式）+ ΔX/ΔY/ΔD |
 
-| MES 基准入库 | MES 同步 Success 时写入 `SnMesProfile.MesEccentricX/Y` |
+| MES 基准入库 | MES 同步 Success 时写入 `SnMesProfile.MesEccentricX/Y/D` |
+
+
+
+---
+
+
+
+## 6.1 偏移直径 D（与测距幅值 P 区分）
+
+
+
+由已算出的偏心坐标派生（**不改 X/Y 谐波公式**）：
+
+
+
+\[
+
+D = 2\sqrt{X^2 + Y^2}
+
+\]
+
+
+
+- 物理含义：偏心向量长度的 **2 倍**（偏移直径）
+- 界面显示：`D=XXX`（与 X/Y 共用图例/悬浮/导出分层）
+- 文档中 **\(P_k\)** 仍指 PLC 12 点测距幅值；**\(D\)** 专指本节的偏移直径，二者不要混用
 
 
 
@@ -226,6 +256,8 @@ Y = \frac{1}{3}\sum_{i=1}^{6} E_i\sin\theta_i
 
 | `EccentricY` | `DECIMAL(18,8) NULL` | 算法 \(Y\) |
 
+| `EccentricD` | `DECIMAL(18,8) NULL` | 偏移直径 \(D=2\sqrt{X^2+Y^2}\) |
+
 
 
 ### SnMesProfile（MES）
@@ -240,15 +272,21 @@ Y = \frac{1}{3}\sum_{i=1}^{6} E_i\sin\theta_i
 
 | `MesEccentricY` | `DECIMAL(18,8) NULL` | 同上 \(Y\) |
 
+| `MesEccentricD` | `DECIMAL(18,8) NULL` | 同上偏移直径 \(D\) |
+
 
 
 - PLC 新建库：`TongXinDu_Init.sql`
 
-- PLC 已有库无列：`ShapingRecord_AddEccentricXY.sql`
+- PLC 已有库无 X/Y：`ShapingRecord_AddEccentricXY.sql`
 
-- PLC 已有库仍是 4 位：`ShapingRecord_WidenEccentricXY.sql`
+- PLC 已有库无 D：`ShapingRecord_AddEccentricD.sql`
 
-- MES 已有库无列：`SnMesProfile_AddEccentricXY.sql`（**不修改** `SnMesProfile_Create.sql`）
+- PLC 已有库 X/Y 仍是 4 位：`ShapingRecord_WidenEccentricXY.sql`
+
+- MES 已有库无 X/Y：`SnMesProfile_AddEccentricXY.sql`
+
+- MES 已有库无 D：`SnMesProfile_AddMesEccentricD.sql`（**不修改** `SnMesProfile_Create.sql`）
 
 
 
@@ -294,7 +332,7 @@ PLC 24 路 → 12 点 P=|Up−Down|（入库）
 
               ↓
 
-    12 点一次谐波 / 对径差  →  (X,Y)  → DB + 6点图例
+    12 点一次谐波 / 对径差  →  (X,Y)  →  D=2√(X²+Y²)  → DB + 6点图例
 
               ↓
 

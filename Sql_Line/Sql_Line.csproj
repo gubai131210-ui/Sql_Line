@@ -121,12 +121,20 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
+    <Page Include="Views\BackfillProgressWindow.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
     <Compile Include="App.xaml.cs">
       <DependentUpon>App.xaml</DependentUpon>
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="MainWindow.xaml.cs">
       <DependentUpon>MainWindow.xaml</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="Views\BackfillProgressWindow.xaml.cs">
+      <DependentUpon>BackfillProgressWindow.xaml</DependentUpon>
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="Helpers\Helpers.cs" />
@@ -138,6 +146,8 @@
     <Compile Include="Helpers\MesPlcPointMapper.cs" />
     <Compile Include="Helpers\IncomingCompareHelpers.cs" />
     <Compile Include="Helpers\EccentricityXyCalculator.cs" />
+    <Compile Include="Helpers\PushAnalyticsCalculator.cs" />
+    <Compile Include="Helpers\DataAnalysisAggregator.cs" />
     <Compile Include="Helpers\PlcMeasurePointCodec.cs" />
     <Compile Include="MES_API\ImesFunction.cs" />
     <Compile Include="MES_API\Info_Structure.cs" />
@@ -157,9 +167,11 @@
     <Compile Include="Services\MesSyncCoordinator.cs" />
     <Compile Include="Services\IMesSyncCoordinator.cs" />
     <Compile Include="Services\PlcPollingWorker.cs" />
+    <Compile Include="Services\DataAnalysisChartBuilder.cs" />
     <Compile Include="ViewModels\MainViewModel.cs" />
     <Compile Include="ViewModels\IncomingCompareViewModel.cs" />
     <Compile Include="ViewModels\IncomingQueryViewModel.cs" />
+    <Compile Include="ViewModels\DataAnalysisViewModel.cs" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Properties\AssemblyInfo.cs">
@@ -189,8 +201,12 @@
     <None Include="Database\ShapingRecord_AddEccentricXY.sql" />
     <None Include="Database\ShapingRecord_WidenEccentricXY.sql" />
     <None Include="Database\SnMesProfile_AddEccentricXY.sql" />
+    <None Include="Database\ShapingRecord_AddEccentricD.sql" />
+    <None Include="Database\SnMesProfile_AddMesEccentricD.sql" />
     <None Include="Docs\偏心XY算法说明.md" />
     <None Include="Docs\偏心XY算法原理交互说明.html" />
+    <None Include="Docs\偏心XY基准圆心演示.html" />
+    <None Include="Docs\eccentric_xy_demo.py" />
     <None Include="Docs\AgentGoalPrompt.md" />
     <None Include="NLog.config">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

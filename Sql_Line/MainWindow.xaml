@@ -142,6 +142,10 @@
                                  GroupName="MainViewPage"
                                  Style="{StaticResource StatusViewToggle}"
                                  IsChecked="{Binding IsIncomingQuerySelected, Mode=TwoWay}"/>
+                    <RadioButton Content="数据分析"
+                                 GroupName="MainViewPage"
+                                 Style="{StaticResource StatusViewToggle}"
+                                 IsChecked="{Binding IsDataAnalysisSelected, Mode=TwoWay}"/>
                 </StackPanel>
             </StatusBarItem>
             <Separator/>
@@ -785,6 +789,97 @@
                             </DataGrid.Columns>
                         </DataGrid>
                     </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- ========== 数据分析 ========== -->
+            <TabItem Header="数据分析">
+                <Grid DataContext="{Binding DataAnalysis}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <Border Grid.Row="0" Style="{StaticResource PanelBorder}" Padding="8,6" Margin="0,0,0,6">
+                        <DockPanel LastChildFill="True">
+                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+                                <TextBlock Text="开始" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <TextBox Width="150" Height="26"
+                                         Text="{Binding StartText, UpdateSourceTrigger=PropertyChanged}"
+                                         VerticalContentAlignment="Center" Margin="0,0,12,0"/>
+                                <TextBlock Text="结束" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <TextBox Width="150" Height="26"
+                                         Text="{Binding EndText, UpdateSourceTrigger=PropertyChanged}"
+                                         VerticalContentAlignment="Center" Margin="0,0,12,0"/>
+                                <Button Content="查询" Padding="12,4" Margin="0,0,8,0"
+                                        Command="{Binding QueryCommand}"/>
+                                <Button Content="回填事件" Padding="10,4" Margin="0,0,12,0"
+                                        Command="{Binding BackfillCommand}"
+                                        ToolTip="历史数据按 SN 重算 PushPoint/PushEvent（需先执行新 SQL）"/>
+                                <TextBlock Text="{Binding AvgMaxCorrectionText}"
+                                           FontSize="13" FontWeight="SemiBold"
+                                           Foreground="#3D9CF5"
+                                           VerticalAlignment="Center" Margin="0,0,10,0"
+                                           ToolTip="{Binding AvgMaxCorrectionToolTip}"/>
+                                <TextBlock Text="{Binding ZeroCorrectionPercentText}"
+                                           FontSize="13" FontWeight="SemiBold"
+                                           Foreground="#34D399"
+                                           VerticalAlignment="Center" Margin="0,0,10,0"
+                                           ToolTip="{Binding ZeroCorrectionPercentToolTip}"/>
+                                <TextBlock Text="{Binding HighCorrectionPercentText}"
+                                           FontSize="13" FontWeight="SemiBold"
+                                           Foreground="#F59E42"
+                                           VerticalAlignment="Center" Margin="0,0,12,0"
+                                           ToolTip="{Binding HighCorrectionPercentToolTip}"/>
+                            </StackPanel>
+                            <TextBlock Text="{Binding StatusMessage}" VerticalAlignment="Center"
+                                       Foreground="#52616B" TextTrimming="CharacterEllipsis"/>
+                        </DockPanel>
+                    </Border>
+
+                    <Grid Grid.Row="1">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource PanelBorder}" Margin="0,0,4,4" Padding="4">
+                            <oxy:PlotView Model="{Binding Chart1}"/>
+                        </Border>
+                        <Border Grid.Row="0" Grid.Column="1" Style="{StaticResource PanelBorder}" Margin="2,0,2,4" Padding="4">
+                            <oxy:PlotView Model="{Binding Chart2}"/>
+                        </Border>
+                        <Border Grid.Row="0" Grid.Column="2" Style="{StaticResource PanelBorder}" Margin="4,0,0,4" Padding="4">
+                            <oxy:PlotView Model="{Binding Chart3}"/>
+                        </Border>
+
+                        <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource PanelBorder}" Margin="0,4,4,0" Padding="4">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,4">
+                                    <TextBlock Text="{Binding SpcIntervalHint}" FontSize="11" Foreground="#7A8790"
+                                               VerticalAlignment="Center" Margin="0,0,12,0" Visibility="Collapsed"/>
+                                    <TextBlock Text="点位" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="11"/>
+                                    <ComboBox Width="72" Height="22" FontSize="11"
+                                              ItemsSource="{Binding ScatterPointChoices}"
+                                              DisplayMemberPath="DisplayName"
+                                              SelectedValuePath="Value"
+                                              SelectedValue="{Binding ScatterPushPointFilter, Mode=TwoWay}"/>
+                                </StackPanel>
+                                <oxy:PlotView Model="{Binding Chart4}"/>
+                            </DockPanel>
+                        </Border>
+                        <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource PanelBorder}" Margin="2,4,2,0" Padding="4">
+                            <oxy:PlotView Model="{Binding Chart5}"/>
+                        </Border>
+                        <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource PanelBorder}" Margin="4,4,0,0" Padding="4">
+                            <oxy:PlotView Model="{Binding Chart6}"/>
+                        </Border>
+                    </Grid>
                 </Grid>
             </TabItem>
         </TabControl>

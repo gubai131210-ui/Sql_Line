@@ -115,23 +115,33 @@ namespace Sql_Line.Helpers
             RadarBiasSummary bias,
             decimal? plcX,
             decimal? plcY,
+            decimal? plcD,
             decimal? mesX,
-            decimal? mesY)
+            decimal? mesY,
+            decimal? mesD)
         {
             var biasText = bias?.Text ?? "偏心摘要：—";
-            return biasText + Environment.NewLine + FormatXyLine(plcX, plcY, mesX, mesY);
+            return biasText + Environment.NewLine + FormatXyLine(plcX, plcY, plcD, mesX, mesY, mesD);
         }
 
-        public static string FormatXyLine(decimal? plcX, decimal? plcY, decimal? mesX, decimal? mesY)
+        public static string FormatXyLine(
+            decimal? plcX,
+            decimal? plcY,
+            decimal? plcD,
+            decimal? mesX,
+            decimal? mesY,
+            decimal? mesD)
         {
             var plcPart = plcX.HasValue && plcY.HasValue
                 ? "PLC X=" + EccentricityXyCalculator.FormatLegend(plcX)
                     + " Y=" + EccentricityXyCalculator.FormatLegend(plcY)
+                    + " D=" + FormatDiameterLegend(plcD, plcX, plcY)
                 : "PLC —";
 
             var mesPart = mesX.HasValue && mesY.HasValue
                 ? "MES X=" + EccentricityXyCalculator.FormatLegend(mesX)
                     + " Y=" + EccentricityXyCalculator.FormatLegend(mesY)
+                    + " D=" + FormatDiameterLegend(mesD, mesX, mesY)
                 : "MES —";
 
             var deltaPart = string.Empty;
@@ -141,9 +151,26 @@ namespace Sql_Line.Helpers
                 var deltaY = mesY.Value - plcY.Value;
                 deltaPart = " | ΔX=" + EccentricityXyCalculator.FormatLegend(deltaX)
                     + " ΔY=" + EccentricityXyCalculator.FormatLegend(deltaY);
+
+                var resolvedPlcD = ResolveDiameter(plcD, plcX, plcY);
+                var resolvedMesD = ResolveDiameter(mesD, mesX, mesY);
+                if (resolvedPlcD.HasValue && resolvedMesD.HasValue)
+                {
+                    deltaPart += " ΔD=" + EccentricityXyCalculator.FormatLegend(resolvedMesD.Value - resolvedPlcD.Value);
+                }
             }
 
             return "偏心XY：" + plcPart + " | " + mesPart + deltaPart;
+        }
+
+        private static decimal? ResolveDiameter(decimal? storedD, decimal? x, decimal? y)
+        {
+            return storedD ?? EccentricityXyCalculator.ComputeOffsetDiameter(x, y);
+        }
+
+        private static string FormatDiameterLegend(decimal? storedD, decimal? x, decimal? y)
+        {
+            return EccentricityXyCalculator.FormatLegend(ResolveDiameter(storedD, x, y));
         }
     }
 }

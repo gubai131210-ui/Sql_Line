@@ -80,7 +80,8 @@ namespace Sql_Line.ViewModels
             IAppLogger logger,
             PlcPollingWorker worker,
             IncomingCompareViewModel incomingCompare,
-            IncomingQueryViewModel incomingQuery)
+            IncomingQueryViewModel incomingQuery,
+            DataAnalysisViewModel dataAnalysis)
         {
             _options = options;
             _repository = repository;
@@ -88,6 +89,7 @@ namespace Sql_Line.ViewModels
             _worker = worker;
             IncomingCompare = incomingCompare ?? throw new ArgumentNullException(nameof(incomingCompare));
             IncomingQuery = incomingQuery ?? throw new ArgumentNullException(nameof(incomingQuery));
+            DataAnalysis = dataAnalysis ?? throw new ArgumentNullException(nameof(dataAnalysis));
             _dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
 
             _historyEnd = DateTime.Now;
@@ -156,6 +158,7 @@ namespace Sql_Line.ViewModels
 
         public IncomingCompareViewModel IncomingCompare { get; }
         public IncomingQueryViewModel IncomingQuery { get; }
+        public DataAnalysisViewModel DataAnalysis { get; }
 
         public IAsyncRelayCommand RefreshCommand { get; }
         public IRelayCommand ClearLogsCommand { get; }
@@ -255,6 +258,12 @@ namespace Sql_Line.ViewModels
                 OnPropertyChanged(nameof(IsDataQuerySelected));
                 OnPropertyChanged(nameof(IsIncomingCompareSelected));
                 OnPropertyChanged(nameof(IsIncomingQuerySelected));
+                OnPropertyChanged(nameof(IsDataAnalysisSelected));
+                if (value != 5)
+                {
+                    DataAnalysis.LeavePage();
+                }
+
                 if (value == 1)
                 {
                     _ = RefreshRadarAsync();
@@ -263,6 +272,10 @@ namespace Sql_Line.ViewModels
                 else if (value == 3)
                 {
                     _ = IncomingCompare.EnterPageAsync();
+                }
+                else if (value == 5)
+                {
+                    _ = DataAnalysis.EnterPageAsync();
                 }
             }
         }
@@ -328,6 +341,19 @@ namespace Sql_Line.ViewModels
                 if (value)
                 {
                     SelectedTabIndex = 4;
+                }
+            }
+        }
+
+        /// <summary>状态栏切换：数据分析。</summary>
+        public bool IsDataAnalysisSelected
+        {
+            get => _selectedTabIndex == 5;
+            set
+            {
+                if (value)
+                {
+                    SelectedTabIndex = 5;
                 }
             }
         }
@@ -883,7 +909,8 @@ namespace Sql_Line.ViewModels
                 Points = c.Points,
                 IsVisible = c.IsSelected,
                 EccentricX = c.EccentricX,
-                EccentricY = c.EccentricY
+                EccentricY = c.EccentricY,
+                EccentricD = c.EccentricD
             }).ToList();
 
             // 共用勾选：12 点与 6 点对径差同时显隐同一笔
@@ -1063,15 +1090,17 @@ namespace Sql_Line.ViewModels
             RecordId = record.Id;
             CollectTime = record.CollectTime;
             Points = record.Points ?? new decimal[12];
-            if (EccentricityXyCalculator.TryComputeDecimal(Points, out var ex, out var ey))
+            if (EccentricityXyCalculator.TryComputeDecimal(Points, out var ex, out var ey, out var ed))
             {
                 EccentricX = ex;
                 EccentricY = ey;
+                EccentricD = ed;
             }
             else
             {
                 EccentricX = record.EccentricX;
                 EccentricY = record.EccentricY;
+                EccentricD = record.EccentricD ?? EccentricityXyCalculator.ComputeOffsetDiameter(record.EccentricX, record.EccentricY);
             }
 
             _isSelected = isSelected;
@@ -1084,6 +1113,7 @@ namespace Sql_Line.ViewModels
         public decimal[] Points { get; }
         public decimal? EccentricX { get; }
         public decimal? EccentricY { get; }
+        public decimal? EccentricD { get; }
         public string Label { get; }
 
         public bool IsSelected

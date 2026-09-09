@@ -35,6 +35,7 @@ namespace Sql_Line
                 services.AddSingleton<PlcPollingWorker>();
                 services.AddSingleton<IncomingCompareViewModel>();
                 services.AddSingleton<IncomingQueryViewModel>();
+                services.AddSingleton<DataAnalysisViewModel>();
                 services.AddSingleton<MainViewModel>();
 
                 _services = services.BuildServiceProvider();
