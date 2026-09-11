@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
+using Sql_Line.Helpers;
 using Sql_Line.Infrastructure.Logging;
 using Sql_Line.Infrastructure.Persistence;
 using Sql_Line.Infrastructure.Plc;
@@ -125,17 +126,29 @@ namespace Sql_Line.Tests
                 return Task.FromResult((IReadOnlyList<RecentSnItem>)Array.Empty<RecentSnItem>());
             }
 
-            public Task<double> QueryAverageMaxCorrectionCountAsync(DateTime start, DateTime end, CancellationToken cancellationToken)
+            public Task<double> QueryAverageMaxCorrectionCountAsync(
+                DateTime start,
+                DateTime end,
+                CancellationToken cancellationToken,
+                SnFactoryFilter? factoryFilter = null)
             {
                 return Task.FromResult(0d);
             }
 
-            public Task<IReadOnlyList<SnFinalSummary>> QuerySnFinalSummariesAsync(DateTime start, DateTime end, CancellationToken cancellationToken)
+            public Task<IReadOnlyList<SnFinalSummary>> QuerySnFinalSummariesAsync(
+                DateTime start,
+                DateTime end,
+                CancellationToken cancellationToken,
+                SnFactoryFilter? factoryFilter = null)
             {
                 return Task.FromResult((IReadOnlyList<SnFinalSummary>)Array.Empty<SnFinalSummary>());
             }
 
-            public Task<IReadOnlyList<PushEventAnalysisRow>> QueryPushEventsForAnalysisAsync(DateTime start, DateTime end, CancellationToken cancellationToken)
+            public Task<IReadOnlyList<PushEventAnalysisRow>> QueryPushEventsForAnalysisAsync(
+                DateTime start,
+                DateTime end,
+                CancellationToken cancellationToken,
+                SnFactoryFilter? factoryFilter = null)
             {
                 return Task.FromResult((IReadOnlyList<PushEventAnalysisRow>)Array.Empty<PushEventAnalysisRow>());
             }

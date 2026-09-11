@@ -45,9 +45,8 @@ namespace Sql_Line.ViewModels
         private PlotModel _chart5;
         private PlotModel _chart6;
         private int _scatterPushPointFilter;
-        private int _selectedChartView;
+        private SnFactoryFilter _selectedFactoryFilter = SnFactoryFilter.AllRecognized;
         private int? _fullscreenChartIndex;
-        /// <summary>为 true 时所有 PlotView 解绑 Model，避免 OxyPlot 双绑卡死。</summary>
         private bool _detachPlotModels;
 
         public DataAnalysisViewModel(
@@ -72,6 +71,13 @@ namespace Sql_Line.ViewModels
             _chart5 = _charts.BuildEmpty("图5");
             _chart6 = _charts.BuildEmpty("图6");
 
+            FactoryChoices = new ObservableCollection<SnFactoryChoice>
+            {
+                new SnFactoryChoice(SnFactoryFilter.AllRecognized, "全部（38+46）"),
+                new SnFactoryChoice(SnFactoryFilter.Fanster38, "范斯特（38）"),
+                new SnFactoryChoice(SnFactoryFilter.Huaxin46, "华新（46）")
+            };
+
             ScatterPointChoices = new ObservableCollection<ScatterPointChoice>
             {
                 new ScatterPointChoice(0, "全部")
@@ -86,6 +92,7 @@ namespace Sql_Line.ViewModels
             ExitFullscreenCommand = new RelayCommand(ExitFullscreen);
         }
 
+        public ObservableCollection<SnFactoryChoice> FactoryChoices { get; }
         public ObservableCollection<ScatterPointChoice> ScatterPointChoices { get; }
         public IAsyncRelayCommand QueryCommand { get; }
         public IAsyncRelayCommand BackfillCommand { get; }
@@ -99,42 +106,24 @@ namespace Sql_Line.ViewModels
         public string HighCorrectionPercentText { get => _highCorrectionPercentText; private set => SetProperty(ref _highCorrectionPercentText, value); }
 
         public string AvgMaxCorrectionToolTip =>
-            "平均整形次数（窗内）\n窗内出现过的 SN：对每个 SN 取时间窗内 MAX(CorrectionCount)，再求平均。\n与折线图页 KPI 同一口径（过程口径）。";
+            "平均整形次数（窗内）\n当前厂别筛选下：窗内 SN 取时间窗内 MAX(CorrectionCount) 再平均。\n（折线页 KPI 仍看全量 SN，口径可能不同。）";
         public string ZeroCorrectionPercentToolTip =>
-            "零次占比（全历史）\n窗内出现过的 SN：对每个 SN 取全历史 MAX(CorrectionCount)（=图1 最终推动次数），\n其中等于 0 的 SN 数 / 窗内 SN 总数 ×100%。";
+            "零次占比（全历史）\n当前厂别下窗内 SN：全历史 MAX(CorrectionCount)=0 的占比。";
         public string HighCorrectionPercentToolTip =>
-            "高次占比（全历史）\n窗内出现过的 SN：全历史 MAX(CorrectionCount) 大于 "
+            "高次占比（全历史）\n当前厂别下窗内 SN：全历史 MAX(CorrectionCount) 大于 "
             + _options.HighCorrectionCountThreshold
-            + " 的 SN 数 / 窗内 SN 总数 ×100%。\n门槛来自 App.config「高修正次数阈值」（当前 N="
-            + _options.HighCorrectionCountThreshold
-            + "，比较用 >）。与图1 终态口径一致。";
+            + " 的占比（比较用 >）。";
 
-        public int SelectedChartView
+        /// <summary>点「查询」时生效的厂别；默认全部=仅 38∪46。</summary>
+        public SnFactoryFilter SelectedFactoryFilter
         {
-            get => _selectedChartView;
-            set
-            {
-                if (value < 0 || value > 6) return;
-                if (!SetProperty(ref _selectedChartView, value)) return;
-                NotifyViewModeProperties();
-                NotifyChartPresentation();
-            }
+            get => _selectedFactoryFilter;
+            set => SetProperty(ref _selectedFactoryFilter, value);
         }
 
-        public bool IsViewAll { get => _selectedChartView == 0; set { if (value) SelectedChartView = 0; } }
-        public bool IsView1 { get => _selectedChartView == 1; set { if (value) SelectedChartView = 1; } }
-        public bool IsView2 { get => _selectedChartView == 2; set { if (value) SelectedChartView = 2; } }
-        public bool IsView3 { get => _selectedChartView == 3; set { if (value) SelectedChartView = 3; } }
-        public bool IsView4 { get => _selectedChartView == 4; set { if (value) SelectedChartView = 4; } }
-        public bool IsView5 { get => _selectedChartView == 5; set { if (value) SelectedChartView = 5; } }
-        public bool IsView6 { get => _selectedChartView == 6; set { if (value) SelectedChartView = 6; } }
-
-        public bool IsOverviewVisible => _selectedChartView == 0 && !_fullscreenChartIndex.HasValue;
-        public bool IsSingleVisible => _selectedChartView >= 1 && _selectedChartView <= 6 && !_fullscreenChartIndex.HasValue;
+        public bool IsOverviewVisible => !_fullscreenChartIndex.HasValue;
         public bool IsFullscreenVisible => _fullscreenChartIndex.HasValue;
-        public bool IsSingleScatterFilterVisible => IsSingleVisible && _selectedChartView == 4;
         public bool IsFullscreenScatterFilterVisible => IsFullscreenVisible && _fullscreenChartIndex == 4;
-        public string SingleChartTitle => GetChartTitle(_selectedChartView);
         public string FullscreenChartTitle =>
             _fullscreenChartIndex.HasValue ? GetChartTitle(_fullscreenChartIndex.Value) : string.Empty;
 
@@ -151,8 +140,6 @@ namespace Sql_Line.ViewModels
         public PlotModel Chart4ForOverview => OverviewModel(4);
         public PlotModel Chart5ForOverview => OverviewModel(5);
         public PlotModel Chart6ForOverview => OverviewModel(6);
-        public PlotModel SingleChartModel =>
-            (!_detachPlotModels && IsSingleVisible) ? GetChart(_selectedChartView) : null;
         public PlotModel FullscreenChartModel =>
             (!_detachPlotModels && _fullscreenChartIndex.HasValue)
                 ? GetChart(_fullscreenChartIndex.Value)
@@ -195,7 +182,6 @@ namespace Sql_Line.ViewModels
             if (chartIndex < 1 || chartIndex > 6) return;
             if (_fullscreenChartIndex == chartIndex && !_detachPlotModels) return;
 
-            // 先让总览/单图彻底放开 Model，再挂到全屏 PlotView
             _detachPlotModels = true;
             NotifyChartPresentation();
 
@@ -217,7 +203,6 @@ namespace Sql_Line.ViewModels
         {
             if (!_fullscreenChartIndex.HasValue && !_detachPlotModels) return;
 
-            // 先解绑全屏，避免与总览同时持有同一 PlotModel（OxyPlot 会卡死）
             _fullscreenChartIndex = null;
             _detachPlotModels = true;
             NotifyViewModeProperties();
@@ -258,10 +243,11 @@ namespace Sql_Line.ViewModels
                 _cts = new CancellationTokenSource();
                 var token = _cts.Token;
                 StatusMessage = "查询中…";
+                var factory = SelectedFactoryFilter;
 
-                var avgTask = _repository.QueryAverageMaxCorrectionCountAsync(start, end, token);
-                var snsTask = _repository.QuerySnFinalSummariesAsync(start, end, token);
-                var eventsTask = _repository.QueryPushEventsForAnalysisAsync(start, end, token);
+                var avgTask = _repository.QueryAverageMaxCorrectionCountAsync(start, end, token, factory);
+                var snsTask = _repository.QuerySnFinalSummariesAsync(start, end, token, factory);
+                var eventsTask = _repository.QueryPushEventsForAnalysisAsync(start, end, token, factory);
                 await Task.WhenAll(avgTask, snsTask, eventsTask).ConfigureAwait(false);
                 token.ThrowIfCancellationRequested();
 
@@ -481,33 +467,21 @@ namespace Sql_Line.ViewModels
                 case 4: return "图4 DFBefore×推动率";
                 case 5: return "图5 平均推动次数 SPC";
                 case 6: return "图6 PushRatePct 箱线";
-                default: return "全部六图";
+                default: return string.Empty;
             }
         }
 
         private void NotifyViewModeProperties()
         {
-            OnPropertyChanged(nameof(IsViewAll));
-            OnPropertyChanged(nameof(IsView1));
-            OnPropertyChanged(nameof(IsView2));
-            OnPropertyChanged(nameof(IsView3));
-            OnPropertyChanged(nameof(IsView4));
-            OnPropertyChanged(nameof(IsView5));
-            OnPropertyChanged(nameof(IsView6));
             OnPropertyChanged(nameof(IsOverviewVisible));
-            OnPropertyChanged(nameof(IsSingleVisible));
             OnPropertyChanged(nameof(IsFullscreenVisible));
-            OnPropertyChanged(nameof(IsSingleScatterFilterVisible));
             OnPropertyChanged(nameof(IsFullscreenScatterFilterVisible));
-            OnPropertyChanged(nameof(SingleChartTitle));
             OnPropertyChanged(nameof(FullscreenChartTitle));
         }
 
         private void NotifyChartPresentation()
         {
-            // 先通知全屏解绑，再通知总览/单图挂回，降低同帧双绑概率
             OnPropertyChanged(nameof(FullscreenChartModel));
-            OnPropertyChanged(nameof(SingleChartModel));
             OnPropertyChanged(nameof(Chart1ForOverview));
             OnPropertyChanged(nameof(Chart2ForOverview));
             OnPropertyChanged(nameof(Chart3ForOverview));
@@ -525,6 +499,18 @@ namespace Sql_Line.ViewModels
                    && DateTime.TryParseExact(EndText?.Trim(), DateTimeFormat, DateCulture,
                        DateTimeStyles.None, out end);
         }
+    }
+
+    public sealed class SnFactoryChoice
+    {
+        public SnFactoryChoice(SnFactoryFilter value, string displayName)
+        {
+            Value = value;
+            DisplayName = displayName;
+        }
+
+        public SnFactoryFilter Value { get; }
+        public string DisplayName { get; }
     }
 
     public sealed class ScatterPointChoice

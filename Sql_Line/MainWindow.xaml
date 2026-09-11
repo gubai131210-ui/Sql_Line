@@ -21,32 +21,6 @@
             <Setter Property="Padding" Value="12"/>
             <Setter Property="Margin" Value="0,0,0,8"/>
         </Style>
-        <Style x:Key="ChartViewToggle" TargetType="RadioButton">
-            <Setter Property="Padding" Value="8,2"/>
-            <Setter Property="Margin" Value="0,0,4,0"/>
-            <Setter Property="FontSize" Value="12"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="Bd" Background="#F3F5F7" BorderBrush="#C9D1D6"
-                                BorderThickness="1" CornerRadius="3" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#0172DA"/>
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="#0172DA"/>
-                                <Setter Property="Foreground" Value="White"/>
-                            </Trigger>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="#0172DA"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
         <Style x:Key="SectionTitle" TargetType="TextBlock">
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Foreground" Value="#52616B"/>
@@ -838,6 +812,13 @@
                                 <TextBox Width="150" Height="26"
                                          Text="{Binding EndText, UpdateSourceTrigger=PropertyChanged}"
                                          VerticalContentAlignment="Center" Margin="0,0,12,0"/>
+                                <TextBlock Text="厂别" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <ComboBox Width="128" Height="26" Margin="0,0,12,0"
+                                          ItemsSource="{Binding FactoryChoices}"
+                                          DisplayMemberPath="DisplayName"
+                                          SelectedValuePath="Value"
+                                          SelectedValue="{Binding SelectedFactoryFilter, Mode=TwoWay}"
+                                          ToolTip="按 SN 第4–5位：38=范斯特，46=华新；全部仅含二者。点查询生效。"/>
                                 <Button Content="查询" Padding="12,4" Margin="0,0,8,0"
                                         Command="{Binding QueryCommand}"/>
                                 <Button Content="回填事件" Padding="10,4" Margin="0,0,10,0"
@@ -858,34 +839,6 @@
                                            Foreground="#F59E42"
                                            VerticalAlignment="Center" Margin="0,0,12,0"
                                            ToolTip="{Binding HighCorrectionPercentToolTip}"/>
-                                <RadioButton Content="全部" Style="{StaticResource ChartViewToggle}"
-                                             GroupName="AnalysisChartView"
-                                             IsChecked="{Binding IsViewAll, Mode=TwoWay}"
-                                             ToolTip="2×3 总览六图；双击图可全屏，Esc 退出"/>
-                                <RadioButton Content="图1" Style="{StaticResource ChartViewToggle}"
-                                             GroupName="AnalysisChartView"
-                                             IsChecked="{Binding IsView1, Mode=TwoWay}"
-                                             ToolTip="最终推动次数分布"/>
-                                <RadioButton Content="图2" Style="{StaticResource ChartViewToggle}"
-                                             GroupName="AnalysisChartView"
-                                             IsChecked="{Binding IsView2, Mode=TwoWay}"
-                                             ToolTip="点位推动次数"/>
-                                <RadioButton Content="图3" Style="{StaticResource ChartViewToggle}"
-                                             GroupName="AnalysisChartView"
-                                             IsChecked="{Binding IsView3, Mode=TwoWay}"
-                                             ToolTip="推不动/过推率"/>
-                                <RadioButton Content="图4" Style="{StaticResource ChartViewToggle}"
-                                             GroupName="AnalysisChartView"
-                                             IsChecked="{Binding IsView4, Mode=TwoWay}"
-                                             ToolTip="DFBefore×推动率"/>
-                                <RadioButton Content="图5" Style="{StaticResource ChartViewToggle}"
-                                             GroupName="AnalysisChartView"
-                                             IsChecked="{Binding IsView5, Mode=TwoWay}"
-                                             ToolTip="平均推动次数 SPC"/>
-                                <RadioButton Content="图6" Style="{StaticResource ChartViewToggle}"
-                                             GroupName="AnalysisChartView"
-                                             IsChecked="{Binding IsView6, Mode=TwoWay}"
-                                             ToolTip="PushRatePct 箱线"/>
                             </StackPanel>
                             <TextBlock Text="{Binding StatusMessage}" VerticalAlignment="Center"
                                        Foreground="#52616B" TextTrimming="CharacterEllipsis"
@@ -942,29 +895,6 @@
                                               MouseDoubleClick="AnalysisChart_OnMouseDoubleClick"/>
                             </Border>
                         </Grid>
-
-                        <!-- 单图全幅 -->
-                        <Border Style="{StaticResource PanelBorder}" Margin="0" Padding="6"
-                                Visibility="{Binding IsSingleVisible, Converter={StaticResource BoolToVis}}">
-                            <DockPanel>
-                                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal"
-                                                Visibility="{Binding IsSingleScatterFilterVisible, Converter={StaticResource BoolToVis}}">
-                                        <TextBlock Text="点位" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="11"/>
-                                        <ComboBox Width="72" Height="22" FontSize="11"
-                                                  ItemsSource="{Binding ScatterPointChoices}"
-                                                  DisplayMemberPath="DisplayName"
-                                                  SelectedValuePath="Value"
-                                                  SelectedValue="{Binding ScatterPushPointFilter, Mode=TwoWay}"/>
-                                    </StackPanel>
-                                    <TextBlock Text="{Binding SingleChartTitle}" FontWeight="SemiBold"
-                                               Foreground="#52616B" VerticalAlignment="Center"/>
-                                </DockPanel>
-                                <oxy:PlotView Model="{Binding SingleChartModel}"
-                                              Tag="{Binding SelectedChartView}"
-                                              MouseDoubleClick="AnalysisChart_OnMouseDoubleClick"/>
-                            </DockPanel>
-                        </Border>
 
                         <!-- 页内全屏层 -->
                         <Border Background="#F7F9FA" Margin="0" Padding="8"

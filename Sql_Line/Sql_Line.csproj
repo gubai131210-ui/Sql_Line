@@ -148,6 +148,7 @@
     <Compile Include="Helpers\EccentricityXyCalculator.cs" />
     <Compile Include="Helpers\PushAnalyticsCalculator.cs" />
     <Compile Include="Helpers\DataAnalysisAggregator.cs" />
+    <Compile Include="Helpers\SnFactoryHelper.cs" />
     <Compile Include="Helpers\PlcMeasurePointCodec.cs" />
     <Compile Include="MES_API\ImesFunction.cs" />
     <Compile Include="MES_API\Info_Structure.cs" />

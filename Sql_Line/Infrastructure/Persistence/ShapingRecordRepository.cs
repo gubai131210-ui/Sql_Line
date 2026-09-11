@@ -22,9 +22,21 @@ namespace Sql_Line.Infrastructure.Persistence
             DateTime? end,
             CancellationToken cancellationToken);
         Task<IReadOnlyList<RecentSnItem>> QueryLatestDistinctSnAsync(int take, CancellationToken cancellationToken);
-        Task<double> QueryAverageMaxCorrectionCountAsync(DateTime start, DateTime end, CancellationToken cancellationToken);
-        Task<IReadOnlyList<SnFinalSummary>> QuerySnFinalSummariesAsync(DateTime start, DateTime end, CancellationToken cancellationToken);
-        Task<IReadOnlyList<PushEventAnalysisRow>> QueryPushEventsForAnalysisAsync(DateTime start, DateTime end, CancellationToken cancellationToken);
+        Task<double> QueryAverageMaxCorrectionCountAsync(
+            DateTime start,
+            DateTime end,
+            CancellationToken cancellationToken,
+            SnFactoryFilter? factoryFilter = null);
+        Task<IReadOnlyList<SnFinalSummary>> QuerySnFinalSummariesAsync(
+            DateTime start,
+            DateTime end,
+            CancellationToken cancellationToken,
+            SnFactoryFilter? factoryFilter = null);
+        Task<IReadOnlyList<PushEventAnalysisRow>> QueryPushEventsForAnalysisAsync(
+            DateTime start,
+            DateTime end,
+            CancellationToken cancellationToken,
+            SnFactoryFilter? factoryFilter = null);
         Task<int> BackfillPushAnalyticsAsync(
             string snOrNull,
             IProgress<(int Done, int Total, string CurrentSn)> progress,
@@ -216,9 +228,16 @@ ORDER BY LastCollectTime DESC;";
             }
         }
 
-        public async Task<double> QueryAverageMaxCorrectionCountAsync(DateTime start, DateTime end, CancellationToken cancellationToken)
+        public async Task<double> QueryAverageMaxCorrectionCountAsync(
+            DateTime start,
+            DateTime end,
+            CancellationToken cancellationToken,
+            SnFactoryFilter? factoryFilter = null)
         {
-            const string sql = @"
+            var snPred = factoryFilter.HasValue
+                ? " AND " + SnFactoryHelper.BuildSqlPredicate("SN", factoryFilter.Value)
+                : string.Empty;
+            var sql = @"
 SELECT
     CASE WHEN COUNT(*) = 0 THEN CAST(0 AS FLOAT)
          ELSE CAST(SUM(MaxCorr) AS FLOAT) / COUNT(*)
@@ -227,7 +246,7 @@ FROM
 (
     SELECT SN, MAX(CorrectionCount) AS MaxCorr
     FROM dbo.ShapingRecord
-    WHERE CollectTime >= @StartTime AND CollectTime <= @EndTime
+    WHERE CollectTime >= @StartTime AND CollectTime <= @EndTime" + snPred + @"
     GROUP BY SN
 ) t;";
 
@@ -244,10 +263,16 @@ FROM
         }
 
         public async Task<IReadOnlyList<SnFinalSummary>> QuerySnFinalSummariesAsync(
-            DateTime start, DateTime end, CancellationToken cancellationToken)
+            DateTime start,
+            DateTime end,
+            CancellationToken cancellationToken,
+            SnFactoryFilter? factoryFilter = null)
         {
             // 1B：窗内出现过的 SN；TotalPushCount=全历史 MAX(CC)；BucketTime=窗内最后 CollectTime
-            const string sql = @"
+            var snPred = factoryFilter.HasValue
+                ? " AND " + SnFactoryHelper.BuildSqlPredicate("SN", factoryFilter.Value)
+                : string.Empty;
+            var sql = @"
 SELECT
     w.SN,
     (SELECT MAX(r2.CorrectionCount) FROM dbo.ShapingRecord r2 WHERE r2.SN = w.SN) AS TotalPushCount,
@@ -256,7 +281,7 @@ FROM
 (
     SELECT SN, MAX(CollectTime) AS BucketTime
     FROM dbo.ShapingRecord
-    WHERE CollectTime >= @StartTime AND CollectTime <= @EndTime
+    WHERE CollectTime >= @StartTime AND CollectTime <= @EndTime" + snPred + @"
     GROUP BY SN
 ) w
 ORDER BY w.BucketTime ASC, w.SN ASC;";
@@ -272,16 +297,22 @@ ORDER BY w.BucketTime ASC, w.SN ASC;";
         }
 
         public async Task<IReadOnlyList<PushEventAnalysisRow>> QueryPushEventsForAnalysisAsync(
-            DateTime start, DateTime end, CancellationToken cancellationToken)
+            DateTime start,
+            DateTime end,
+            CancellationToken cancellationToken,
+            SnFactoryFilter? factoryFilter = null)
         {
-            const string sql = @"
+            var snPred = factoryFilter.HasValue
+                ? " AND " + SnFactoryHelper.BuildSqlPredicate("e.SN", factoryFilter.Value)
+                : string.Empty;
+            var sql = @"
 SELECT
     e.Id, e.SN, e.PushPoint, e.DfBefore, e.DfAfter, e.PushRatePct,
     e.LowResponseFlag, e.OvershootFlag,
     a.CollectTime AS AfterCollectTime
 FROM dbo.ShapingPushEvent e
 INNER JOIN dbo.ShapingRecord a ON a.Id = e.AfterRecordId
-WHERE a.CollectTime >= @StartTime AND a.CollectTime <= @EndTime
+WHERE a.CollectTime >= @StartTime AND a.CollectTime <= @EndTime" + snPred + @"
 ORDER BY a.CollectTime ASC, e.Id ASC;";
 
             using (var connection = new SqlConnection(_connectionString))
