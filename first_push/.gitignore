@@ -1,0 +1,16 @@
+__pycache__/
+.pytest_cache/
+.venv/
+local/
+*.csv
+snapshot.json
+report.html
+catboost_info/
+*.pyc
+*.npz
+*.pkl
+*.parquet
+*.joblib
+*.onnx
+*.npy
+*.cbm
