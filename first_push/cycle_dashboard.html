@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>定子整形 · 一到五推研究</title>
+<style>
+:root{--navy:#112f42;--ink:#183244;--sea:#08695f;--muted:#506779;--line:#d9e5ea;--accent:#11786b;--sand:#fff2de;--rust:#a64920;--pale:#e2f3ee;--soft:#f3f7f8}
+*{box-sizing:border-box}
+body{margin:0;background:#f2f6f7;color:var(--ink);font:15px/1.62 "Microsoft YaHei UI","PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+header{background:var(--navy);color:white;border-bottom:4px solid #2aa58e}header p{color:#cbdae0;margin-top:4px}
+.wrap,main{max-width:1480px;margin:auto;padding:0 3.5%}header .wrap{padding-top:22px;padding-bottom:22px}
+h1,h2,h3,p{margin:0}h1{font-size:27px}h2{font-size:19px;margin-bottom:9px}h3{font-size:16px;margin:14px 0 6px}
+nav,.row,.between,.filters{display:flex;gap:11px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
+nav{margin:16px 0;border-bottom:1px solid #c3d4dd;gap:7px}button,select,input{font:inherit;color:var(--ink);background:white;border:1px solid #b9cdd5;border-radius:6px;padding:6px 10px;max-width:100%}button,select{cursor:pointer}button:hover{border-color:var(--sea);color:var(--sea)}button:disabled{opacity:.5;cursor:default}
+nav button{padding:11px 16px;font-weight:600;background:none;border:none;border-bottom:3px solid transparent;border-radius:0}
+nav button[aria-selected=true]{border-color:var(--accent);color:var(--sea)}.filters{align-items:end}label{display:flex;flex-direction:column;font-size:13px;color:var(--muted);gap:4px}label>*{font-size:14px}
+.panel,.stats>div{padding:18px 20px;background:white;border:1px solid var(--line);border-radius:10px;min-width:0}
+.stats,.grid{display:grid;gap:15px;margin-top:15px;align-items:start}.stats{grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch}
+.grid{grid-template-columns:1fr 1fr}.chart{grid-template-columns:1.15fr 1fr}.grid>*{min-width:0}
+.stats>div{padding:14px 18px}.stats b{display:block;color:var(--sea);font-size:28px;line-height:1.3;margin:5px 0}.stats>div:last-child b{color:var(--rust)}
+.stats span,small,.note,footer{font-size:13px;color:var(--muted)}.note{margin-top:8px}
+section>.panel{margin-top:15px}.callout{padding:12px 16px;border-radius:7px;color:#145e55;background:var(--pale)}.warn{color:#85441b;background:var(--sand)}
+.label{background:var(--pale);color:var(--sea);font-size:13px;border-radius:5px;padding:4px 9px;font-weight:600}.bad{color:#a44323}.ok{color:var(--sea)}
+.scroll{overflow-x:auto;max-width:100%}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px}td,th{padding:8px 10px;text-align:right;border-bottom:1px solid #e0eaee}th{background:var(--soft);font-weight:600;color:#40596a}td:first-child,th:first-child{text-align:left}tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:#f4f9fa}tr.hit td{background:#e8f5f1;color:#0c6255;font-weight:600}
+.tally{display:grid;grid-template-columns:68px 1fr 70px;align-items:center;gap:8px;margin:16px 0}.tally b{text-align:right}.track{height:18px;border-radius:4px;background:#eef3f4;display:flex;overflow:hidden}.track i{background:#147e72}.track i.new{background:#57b8a7}.chip{display:inline-block;width:11px;height:11px;border-radius:2px;background:#147e72;margin-right:5px}.chip.light{background:#57b8a7;margin-left:18px}
+.rating{display:grid;grid-template-columns:1.1fr 1fr;gap:16px}
+.hint{border-left:3px solid #238478;padding-left:10px;margin-top:12px}
+.caseGrid{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;margin-top:15px;align-items:start}
+.caseGrid .panel{padding:16px}.caseList button{width:100%;text-align:left;display:flex;align-items:center;justify-content:space-between;border:0;border-bottom:1px solid var(--line);border-radius:4px;padding:9px 6px;font-size:14px}.caseList small{display:block}.caseList [aria-pressed=true]{background:var(--pale)}
+#id{width:115px}.mini{color:var(--muted);font-size:13px}.stepFlow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:16px 0}.stepFlow div{border-radius:6px;background:var(--soft);padding:10px}.stepFlow div.done{background:var(--pale)}.stepFlow div.ng{background:var(--sand)}.stepFlow b{display:block;font-size:18px}
+footer{margin:20px 0 32px;border-top:1px solid var(--line);padding-top:12px}details{margin-top:12px}summary{cursor:pointer;font-weight:600}
+[hidden]{display:none!important}
+@media(max-width:1060px){.grid,.chart,.caseGrid,.rating{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.caseList{max-height:240px;overflow:auto}}
+@media(max-width:620px){body{font-size:14px}h1{font-size:21px}h2{font-size:17px}header .wrap{padding:14px 3%}.panel,.caseGrid .panel,.stats>div{padding:12px}.stats,.grid{gap:9px}.stats b{font-size:22px}nav{gap:0}nav button{font-size:14px;padding:8px}.stepFlow{grid-template-columns:repeat(2,minmax(0,1fr))}.tally{grid-template-columns:54px 1fr 62px}.filters select{max-width:170px}.stepFlow b{font-size:16px}}
+</style>
+</head>
+<body>
+<header><div class="wrap between"><div><h1>定子整形 · 一到五推研究</h1><p>初始最大差 0.26～0.50　·　六组对径差全部 ≤ 0.16 即停　·　最多 5 推</p></div><span class="label">Python 离线验证　未下发</span></div></header>
+<main>
+<nav><button data-tab="summary" aria-selected="true">实测结果</button><button data-tab="windows">逐颗选档</button><button data-tab="models">算法比较</button><button data-tab="sim">五推模拟</button><button data-tab="trace">逐颗轨迹</button></nav>
+<section id="summary"></section><section id="windows" hidden></section><section id="models" hidden></section><section id="sim" hidden></section><section id="trace" hidden></section>
+<footer id="foot"></footer>
+</main>
+<script type="application/json" id="payload">__CYCLE_JSON__</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),db=JSON.parse($("payload").textContent);
+const months=[...new Set(db.observed.filter(x=>x.region==="focus"&&x.part==="test"&&x.month!=="all").map(x=>x.month))].sort();
+const monthItems={all:"合并",...Object.fromEntries(months.map(m=>[m,m]))};
+const names={original:"原策略",next_up:"升相邻一档",one_step:"复推只动一档",retest:"复推六向守门",cross:"两组均跨线 + 一档",dual:"两组均改善 + 一档",larger:"选较大指令",flip_down:"换端降档其余升档",lookup:"查表平滑合格率",median:"目标余差 0.08",last20:"窗前 20 次响应",self_gain:"混合本颗上次响应",six_median:"六向中位数",six_recent:"窗前 20 次六向中位数",intervals:"64 组达标比例",logit:"逻辑回归",cart:"五层决策树",knn:"48 近邻",gb_static:"LightGBM 无上次反馈",gb_feedback:"LightGBM 有上次反馈",cat:"CatBoost",two_step:"两步收益",combined:"加权组合",restrained:"三模型严格同意",priority:"三法同值 + 六向",sequence:"严格首推 + 六向",strict_ladder:"严格首推 + 一档",triple_ladder:"三法同值 + 一档"};
+Object.assign(names,{hour:"滚动 1 小时",live20:"滚动 20 颗",live50:"滚动 50 颗",cautious20:"20 颗收紧筛选",together:"双窗同值",recent:"近期响应迁移",strict:"严格首推",benefit:"跨线收益",priority:"三法同值 + 六向",recent_ladder:"近期迁移 + 一档",benefit_ladder:"跨线收益 + 一档",agree_again:"复推近邻及六向同意",live20_vote:"20 颗 + 复推两法同意",live20_knn:"20 颗 + 复推近邻",recent_vote:"近期迁移 + 复推两法同意",benefit_vote:"跨线收益 + 复推两法同意"});
+Object.assign(names,{last5:"最近 5 颗",last10:"最近 10 颗",last100:"最近 100 颗",half_day:"半日衰减",close20:"近指令 20 颗",decay:"近指令半日衰减",steady:"同点恶化不升档",flip_only:"只换端降档",guard_knn:"复推受限近邻",live20_steady:"20 颗 + 恶化不升档",live20_guard:"20 颗 + 受限近邻",live50_guard:"50 颗 + 受限近邻",cautious_guard:"20 颗收紧 + 受限近邻",close20_guard:"近指令 20 颗 + 受限近邻",close20_steady:"近指令 20 颗 + 恶化不升档",close20_knn:"近指令 20 颗 + 近邻",decay_knn:"半日衰减 + 近邻",decay_steady:"半日衰减 + 恶化不升档",decay_guard:"半日衰减 + 受限近邻",recent_guard:"近期迁移 + 受限近邻",benefit_guard:"跨线收益 + 受限近邻",recent_knn:"近期迁移 + 近邻",benefit_knn:"跨线收益 + 近邻",live50_knn:"50 颗 + 近邻"});
+const simpleKeys=["hour","live20","live50","cautious20","together"];
+const actionName=k=>k==="priority"?"三法同值":names[k];
+const policyName=k=>names[k]+(simpleKeys.includes(k)?" + 一档":"");
+const engines={resample:"同类响应抽取",scaled:"单位响应缩放",anchor25:"分叉后重算 · 0.25",anchor50:"分叉后重算 · 0.50",anchor75:"分叉后重算 · 0.75"};
+const windows={test:"主回放 · 15 日起",valid:"复核 · 8～14 日",check:"复核 · 1～7 日"};
+const dirs={first:"首推",same:"同一点",opposite:"换到对端",other:"换直径"};
+const outcomes={pass:"合格",unknown:"断链",same_side:"同向超差",reverse_side:"反向超差",other_diameter:"其他径超差"};
+const num=x=>Number(x).toLocaleString("zh-CN"),fix=(x,k=2)=>Number.isFinite(x)?x.toFixed(k):"—",pct=x=>Number.isFinite(x)?(100*x).toFixed(2)+"%":"—",pt=x=>Number.isFinite(x)?(x>0?"+":"")+(100*x).toFixed(2):"—";
+const sum=(g,k)=>g.reduce((n,r)=>n+(r[k]||0),0);
+const msg=(text,w=false)=>'<div class="callout'+(w?" warn":"")+'">'+text+'</div>';
+const note=text=>'<p class="note">'+text+'</p>';
+const panel=(h,t)=>'<div class="panel"><h2>'+h+'</h2>'+t+'</div>';
+const stat=rows=>'<div class="stats">'+rows.map(([title,val,foot])=>'<div><span>'+title+'</span><b>'+val+'</b><small>'+foot+'</small></div>').join("")+'</div>';
+function table(header,body,highlight=()=>false){
+ const row=(cols,k)=>cols.map(x=>"<"+k+">"+x+"</"+k+">").join("");
+ return '<div class="scroll"><table><thead><tr>'+row(header,"th")+'</tr></thead><tbody>'+body.map((a,i)=>'<tr class="'+(highlight(a,i)?"hit":"")+'">'+row(a,"td")+"</tr>").join("")+"</tbody></table></div>";
+}
+function control(id,title,items,def){
+ return "<label>"+title+'<select id="'+id+'">'+Object.entries(items).map(([k,t])=>'<option value="'+k+'"'+(k===def?" selected":"")+'>'+t+'</option>').join("")+"</select></label>";
+}
+function show(id){
+ for(const tab of document.querySelectorAll("nav button")) tab.setAttribute("aria-selected",String(tab.dataset.tab===id));
+ for(const s of document.querySelectorAll("main>section")) s.hidden=s.id!==id;
+}
+for(const tab of document.querySelectorAll("nav button")) tab.onclick=()=>show(tab.dataset.tab);
+const obs=db.observed.filter(x=>x.region==="focus"&&x.part==="test");
+const overall=obs.find(x=>x.month==="all");
+const trialSteps=[1,2,3,4,5];
+function initSummary(){
+ $("summary").innerHTML=msg("目标优先一次达标，失败后根据复测调整，争取 2～3 推内结束。第 5 推后仍超差就记失败并停止，不产生第 6 推。")
+ +'<div class="between" style="margin-top:15px"><b>实测 · 每月 15 日至月末或快照日</b>'+control("month","统计月份",monthItems,"all")+'</div><div id="actual"></div>'
+ +'<div class="grid">'+panel("按初测最大差分段 · 三个月合并",table(["初始差","样本","1 推内","3 推内","5 推内","5 推未过"],db.observed.filter(x=>x.region==="df").map(x=>[fix(x.lower/100)+"～"+fix((x.lower+4)/100),num(x.n),pct(x.rate1),pct(x.rate3),pct(x.rate5),num(x.failed5)]))
+ +note("初测在该区间的产品后续可能降到 0.26 以下，仍计入同一颗的整条轨迹。未用最终计数覆盖中途复测。"))
+ +panel("第 2 推的方向为何重要",directionTable(2)+note("换到对端指 PLC 点号与上次相差 6。反向超差表示本次推动后，原直径换向且仍超过 0.16。各组来料和初始状态不同，不能据此改变 PLC 选点。"))+'</div>'
+ +panel("按推次看同一点、换端和换直径",'<div id="dirTable"></div>'+note("相同点连续多次未改善时，要检查响应不足。不同直径之间不能直接照搬原推点的变化率。表中为三个月主回放合并。"));
+ $("month").onchange=drawActual; drawActual();
+ $("dirTable").innerHTML=table(["推次","与上一推关系","可核对数","当次过","反向超差","最大差改善 ≤ 0.01","指令比例中位数"],db.responses.filter(x=>x.by==="step/direction"&&x.step>=2).map(x=>[x.step,dirs[x.direction],num(x.known),pct(x.pass_rate),pct(x.reversed/x.known),pct(x.stalled/x.known),fix(x.median_ratio)]));
+}
+function directionTable(step){
+ const g=db.responses.filter(x=>x.by==="step/direction"&&x.step===step);
+ return table(["方向","样本","当次过","合格率","反向超差"],g.map(x=>[dirs[x.direction],num(x.known),num(x.passed),pct(x.pass_rate),pct(x.reversed/x.known)]));
+}
+function drawActual(){
+ const m=$("month").value,g=obs.find(x=>x.month===m);
+ const detail=db.responses.filter(x=>m==="all"?x.by==="step":x.by==="month/step"&&x.month===m);
+ const bars=trialSteps.map(k=>{
+   const before=k===1?0:g["rate"+(k-1)];
+   const value=g["rate"+k];
+   return '<div class="tally"><span>'+k+' 推内</span><div class="track"><i style="width:'+before*100+'%"></i><i class="new" style="width:'+(value-before)*100+'%"></i></div><b>'+pct(value)+'</b></div>';
+ }).join("");
+ const rows=trialSteps.map(k=>{
+   const q=detail.find(x=>x.step===k);
+   return [k,num(q?.n||0),num(q?.passed||0),pct(q?.pass_rate),fix(q?.median_seconds,1)+" 秒",num(q?.delayed||0)];
+ });
+ $("actual").innerHTML=stat([["首推合格",pct(g.rate1),num(g.pass1)+" / "+num(g.n)+" 颗"],["三推内合格",pct(g.rate3),num(g.cum3)+" 颗 · 含首推"],["五推内有合格记录",pct(g.rate5),num(g.cum5)+" 颗 · 含现场干预"],["五推仍未过",num(g.failed5)+" 颗",pct(g.failed5/g.n)+" · 另有断链 "+g.unknown+" 颗"]])
+ +'<div class="grid chart">'+panel("累计合格率",'<span class="mini"><i class="chip"></i>此前已过<i class="chip light"></i>本推新增</span>'+bars+note("同一分母，只统计首次合格。绿色区段合计为该推次结束时的合格率。"))
+ +panel("当次通过情况",table(["推次","到达","新增过","当次率","间隔中位数","异常间隔"],rows)+note("当次率的分母为有可核对复测的到达产品。异常间隔指不在 10～30 秒内。第 5 推的间隔分布与前四推不同。"))+'</div>'
+ +'<div style="margin-top:15px">'+msg("第 5 推存在报警后人工干预。现场表未逐条标明干预，全部第五推只作历史描述，不用于自动响应训练。五推模拟中的第 5 推借用第 3～4 推历史，其效果仍需独立验证。",true)+'</div>';
+}
+
+function qualitySubset(block,subset){
+ const g=block.filter(x=>x.subset===subset&&x.n>0);
+ return [...new Set(g.map(x=>x.method))].map(k=>{
+   const data=g.filter(x=>x.method===k),n=sum(data,"n");
+   const calc=key=>data.reduce((a,x)=>a+x.n*x[key],0)/n;
+   return [calc("brier"),actionName(k),num(n),pct(calc("predicted")),pct(calc("passed")),fix(calc("brier"),5)];
+ }).sort((a,b)=>a[0]-b[0]).map(r=>r.slice(1));
+}
+function drawQuality(part,m){
+ if(!db.window_forecast.length) return;
+ const f=db.window_forecast.filter(x=>x.part===part&&(m==="all"||x.month===m));
+ const head=["历史窗口","共同样本","平均预测","实际合格","Brier"];
+ $("quality").innerHTML='<h2>不同时间窗口预测原指令的结果</h2><div class="grid"><div><h3>至少 20 颗相近历史</h3>'
+ +table(head,qualitySubset(f,"common"))+'</div><div><h3>同时近一小时至少 4 颗</h3>'+table(head,qualitySubset(f,"with_hour"))+'</div></div>'
+ +note("两表分别使用相同的产品集合比较，样本间隔限 10～30 秒。Brier 越低，原动作结果的预测误差越小。半日衰减指近 100 颗内每 12 小时权重减半。不能据此推断换档后收益。");
+ const stress=db.stress.filter(x=>x.part===part&&(m==="all"||x.month===m));
+ const keys=[...new Set(stress.map(x=>x.method))];
+ const rows=keys.map(k=>{
+  const g=stress.filter(x=>x.method===k);
+  const p=g.filter(x=>x.mode==="proportional"),d=g.filter(x=>x.mode==="damped");
+  const all=[...new Set(g.map(x=>x.mode))].map(t=>sum(g.filter(x=>x.mode===t),"net"));
+  return [actionName(k),num(sum(p,"changed")),num(sum(p,"gained")),num(sum(p,"lost")),num(sum(p,"net")),
+    num(sum(p,"new_reverse")),num(sum(d,"net")),num(Math.min(...all))+" ～ "+num(Math.max(...all))];
+ });
+ $("stress").innerHTML='<h2>首推压力测试 · 11 种假设</h2>'
+ +note("仅用有连续复测的 "+num(sum(stress.filter(x=>x.mode==='proportional'&&x.method==='live20'),"n"))+" 颗。等比例法按本颗实测响应缩放增量，半幅法再将增量减半，另外 9 种组合改变响应斜率和方向。表内数字均为模拟颗数。")
+ +table(["首推方法","拟改","等比新增","等比损失","等比净增","新增反向","半幅净增","全部假设净增范围"],rows,
+     r=>[names.close20,names.decay,names.live20, names.benefit].includes(r[0]))
+ +note("没有执行新指令，实测复测只用于事后试算。每种假设改变的是同一颗产品，不能把不同假设的新增颗数相加。");
+}
+function initWindows(){
+ $("windows").innerHTML=msg("<b>同一批初测，逐颗比较不同历史窗口。</b> 只使用本颗初测前已经完成的同厂同点首推。选择的比例只在电脑里计算。原本就过的颗数也会显示，避免只看到可能挽回的部分。")
+ +'<div class="panel"><div class="filters">'+control("actionPart","时间窗",windows,"test")
+ +control("actionMonth","月份",monthItems,"all")+'</div><div id="actionTable"></div></div>'
+ +panel("把同一规则换到不同月份",'<div id="actionTrend"></div>')
+ +'<div id="quality" class="panel"></div><div id="stress" class="panel"></div>'
+ +panel("观察分档边界 · 使用每月全部日期",'<div class="filters">'
+ +control("cut","相邻初测差",{"24":"0.24 与 0.25","25":"0.25 与 0.26","26":"0.26 与 0.27","49":"0.49 与 0.50","50":"0.50 与 0.51","51":"0.51 与 0.52"},"25")
+ +control("cutSet","指令差",{all:"全部可配对",drop:"右侧修正值至少小 10"},"all")+'</div><div id="breaks"></div>');
+ for(const key of ["actionPart","actionMonth"]) $(key).onchange=drawWindows;
+ for(const key of ["cut","cutSet"]) $(key).onchange=drawBoundaries;
+ drawWindows();drawBoundaries();
+}
+function drawWindows(){
+ const part=$("actionPart").value,m=$("actionMonth").value,subset=db.actions.filter(x=>x.part===part);
+ const current=subset.filter(x=>m==="all"||x.month===m);
+ drawQuality(part,m);
+ const keys=[...new Set(current.map(x=>x.method))],hasPairs=current[0]?.pairs!=null;
+ const tr=keys.map(k=>{
+   const rows=current.filter(x=>x.method===k),c=sum(rows,"changed"),n=sum(rows,"n");
+   return [actionName(k),num(n),num(c),pct(c/n),num(sum(rows,"higher")),num(sum(rows,"lower")),
+      num(sum(rows,"originally_ok")),num(sum(rows,"same")),num(sum(rows,"reversed")),num(sum(rows,"other"))];
+ });
+ const cover=keys.map(k=>{
+   const rows=current.filter(x=>x.method===k);
+   return [actionName(k),...["changed","pairs","only_new","only_old","triples","only_new3","only_control"].map(z=>num(sum(rows,z)))];
+ });
+ $("actionTable").innerHTML='<h3>首推拟改档范围与原比例下的实测结果</h3>'
+ +table(["方法","产品","拟改","占比","上调","下调","原本已过","同向超差","反向超差","其他径超差"],tr,r=>[names.live20,names.cautious20].includes(r[0]))
+ +note("滚动窗口取初差相差 ≤ 0.08、十二点均值差 ≤ 0.03 的首推。比较各档在六条直径上的最大预测残差，按 0.14 留余量。至少需 4、10、20 颗才能分别启用一小时、20 颗和 50 颗法。两档均须有相似使用记录。")
+ +note("收紧筛选额外要求历史向量估计的合格占比增加至少 5 个百分点，修正值相差至少 3。双窗同值要求最近 20 和 50 颗选中同一档。近指令 20 颗和半日衰减要求原档和候选相差每个历史指令均不超过 15%。滚动 20 颗法中，有 "+num(sum(current.filter(x=>x.method==="live20"),"mostly_far"))+" 颗拟改时超过半数参考指令离候选大于 15%。")
+ +(hasPairs?'<h3>后来实际用到该档的相近产品</h3>'+table(["方法","拟改","后件可配对","仅后件过","仅前件过","再有原档对照","仅新档过","仅对照过"],cover)
+ +note("同厂、同点、同初差，在后 72 小时找六向形状和均值相近、实际使用候选整数指令的产品。再找离后件不超过 24 小时仍用原档的第三颗。三颗样本的最后两列只比较后件和原档对照。无放回，样本组成随规则变化。不能据此推算整线提升。"):"");
+ $("actionTrend").innerHTML=table(["方法",...months.map(t=>t.slice(5)+" 月拟改 / 原本过")],keys.map(k=>[actionName(k),...months.map(t=>{
+   const r=subset.find(x=>x.method===k&&x.month===t);
+   return r?num(r.changed)+" / "+num(r.originally_ok):"—";
+ })]))+note("按上方时间窗显示全部月份。没有可比档或近期样本不足时保留原档。");
+}
+function drawBoundaries(){
+ const l=Number($("cut").value), key=$("cutSet").value;
+ const rows=db.boundaries.filter(x=>x.left===l&&x.subset===key);
+ if(!rows.length){$("breaks").innerHTML=note("该筛选无可核对的配对。");return;}
+ const tr=rows.flatMap(x=>[0,1].map(i=>[x.month,fix((l+i)/100),num(x.n),fix(x["v"+i],1),pct(x["pass"+i]/x.n),
+   num(x["same_side"+i]),num(x["reverse_side"+i]),num(x["other_diameter"+i]),num(x.days)]));
+ $("breaks").innerHTML=table(["月份","初测差","产品","平均修正值","首推过","同向超差","反向超差","其他径超差","生产日"],tr)
+ +note("取同日、同厂、同点，十二点均值差不超过 0.03、六向均方根差不超过 0.04 的产品，在本边界内一对一匹配。相差 0.01 的两侧可能有很大的指令跳变。两行对应不同产品，初差也不同，不能解释成改参后会发生的结果。");
+}
+function laterValidation(){
+ if(!db.later_stress.length) return "";
+ const first=db.later_stress.filter(x=>x.group==="first_change");
+ const keys=[...new Set(first.map(x=>x.method))];
+ const rows=keys.map(method=>{
+  const g=first.filter(x=>x.method===method);
+  const p=g.filter(x=>x.mode==="proportional");
+  const scores=[...new Set(g.map(x=>x.mode))].map(mode=>sum(g.filter(t=>t.mode===mode),"net"));
+  const pairs=["all","shape"].map(key=>db.later_matches.find(x=>x.method===method&&x.group===key));
+  return [names[method],num(sum(p,"changed")),num(sum(p,"gained")),num(sum(p,"lost")),num(sum(p,"new_reverse")),
+     num(Math.min(...scores))+" ～ "+num(Math.max(...scores)),...pairs.map(x=>num(x.matched)+" 对 · "+num(x.only_new)+" / "+num(x.only_old))];
+ });
+ return '<h2>复推单步复核 · 固定主回放，不随筛选变化</h2>'
+ +note("五推模拟和近邻选档会使用相近的历史，可能偏向近邻。这里跳过生成后续轨迹，保留原首推，仅对第 2～4 推中每颗首次想换档的步骤，用本颗实际响应检验 11 种增量假设。")
+ +table(["复推方法","拟改颗数","等比新增","等比损失","新反向","净增范围","实绩配对 · 仅新 / 仅原","形状相近 · 仅新 / 仅原"],rows,
+     r=>[names.guard_knn,names.knn,names.steady].includes(r[0]))
+ +note("末两列独立统计全部第 2～4 推的 24 小时不重复配对，后件实际使用了前件选中的整数指令。每颗不同推次可分别入组。两种原指令本来都可能合格或失败，配对不等于改参试验。");
+}
+
+function initModels(){
+ $("models").innerHTML=msg("用前件当时的初测和上一推反馈，对两档指令排序。只比较 24 小时内同厂、同点、同当前差、同推次、同换点类型的不同产品。每颗在同一推次只配一次。")
+ +'<div class="panel"><div class="filters">'
+ +control("part","时间窗",windows,"test")+control("stage","推次",{first:"第 1 推",later:"第 2～4 推","2":"仅第 2 推","3-4":"第 3～4 推"},"later")
+ +control("subset","后件指令范围",{available:"当时历史档位可选",near:"相差不超过 15%",all:"不同指令",shape:"六向形状相近"},"available")
+ +'</div><div id="rank"></div></div><div class="panel">'+laterValidation()+'</div><div id="pred" class="panel"></div><div id="audit" class="panel"></div>';
+ for(const name of ["part","stage","subset"]) $(name).onchange=drawModels;
+ drawModels();
+}
+function drawModels(){
+ const part=$("part").value,stage=$("stage").value,subset=$("subset").value;
+ const r=db.ranking.filter(x=>x.part===part&&x.group===stage&&x.subset===subset);
+ const methods=[...new Set(r.map(x=>x.method))];
+ const base=r.filter(x=>x.method==="larger");
+ const records=methods.map(key=>{
+    const g=r.filter(x=>x.method===key);
+    const ci=part==="test"?db.intervals.find(x=>x.method===key&&x.group===stage&&x.subset===subset):null;
+    const score=sum(g,"wins")/sum(g,"n"), diff=score-sum(base,"wins")/sum(base,"n");
+    return [score,names[key],pct(score),pt(diff),ci?pt(ci.low)+" ～ "+pt(ci.high):"—",num(sum(g,"ties")),...months.map(m=>pct(g.find(x=>x.month===m)?.score))];
+ }).sort((a,b)=>b[0]-a[0]);
+ $("rank").innerHTML='<h3>能否选对较好的指令</h3>'
+ +note("匹配 "+num(sum(base,"total"))+" 对，其中一过一未过 "+num(sum(base,"n"))+" 对参与计分。平分计半。各月有效对数为 "+months.map(m=>m.slice(5)+" 月 "+sum(base.filter(x=>x.month===m),"n")).join("、")+"。")
+ +table(["方法","排序得分","较大档差值（百分点）","差值日抽样 95% 区间","平分对",...months.map(m=>m.slice(5)+" 月")],records.map(x=>x.slice(1)),r=>r[0]===names.six_median||r[0]===names.knn)
+ +note("得分不等于首推合格率。主回放按生产日重抽 2,500 次，区间只反映这批日期的变化。档位可选要求当时历史用量足够，且与前件的指令差 ≤ 15%。形状相近要求六向均方根差 ≤ 0.04。");
+ const f=db.forecast.filter(x=>x.part===part);
+ const perf=[...new Set(f.map(x=>x.method))].map(k=>[names[k],...[1,2,3,4].map(i=>{
+    const g=f.filter(x=>x.method===k&&x.step===i);
+    return fix(g.reduce((a,x)=>a+x.n*x.brier,0)/sum(g,"n"),4);
+ })]);
+ $("pred").innerHTML='<h2>原指令合格风险预测 · 只随时间窗变化</h2>'
+ +table(["方法","第 1 推","第 2 推","第 3 推","第 4 推"],perf)
+ +note("Brier 为预测分数与实际合格标签的均方误差，越小越好。预测风险和选比例是不同任务。训练与排序仅用前四推连续、无明显停顿且指令可核对的样本。");
+ const p=db.policy.filter(x=>x.part===part&&({first:x.step===1,later:x.step>1,"2":x.step===2,"3-4":x.step>=3})[stage]);
+ const audit=[...new Set(p.map(x=>x.method))].map(k=>{
+   const g=p.filter(x=>x.method===k);
+   return [policyName(k),...["n","changed","higher","lower","originally_ok","matches","fail_pass","pass_fail"].map(z=>num(sum(g,z)))];
+ });
+ $("audit").innerHTML='<h2>逐步换档对照 · 随时间窗和推次变化</h2>'
+ +table(["规则","记录","改档","升档","降档","原本合格","匹配后件","未过→过","过→未过"],audit,r=>[names.one_step,names.dual].includes(r[0]))
+ +note("每一步都以原始历史前缀单独判断，同一产品可以出现多次。匹配后件指 24 小时配对中实际用到了前件所选整数指令。后件为另一颗产品，不能把两者差值当成实际收益。");
+}
+const featured=["original","larger","cat","one_step","steady","flip_only","guard_knn","live20","live20_knn","live20_guard","close20_guard","decay_guard","decay_knn","benefit_guard","recent_guard","recent_knn","cautious_guard"];
+const visibleStrategy=x=>$("scope").value==="all"||featured.includes(x.method);
+function simBands(engine,month,order){
+ const rows=db.bands.filter(x=>visibleStrategy(x)&&x.engine===engine&&(month==="all"||x.month===month));
+ const bands=[26,31,36,41,46];
+ const format=k=>{
+  const z=rows.filter(x=>x.method===k);
+  return [policyName(k),...bands.map(lower=>{
+    const part=z.filter(x=>x.lower===lower), n=sum(part,"products");
+    return n?pt((sum(part,"gained"+order)-sum(part,"lost"+order))/n):"—";
+  })];
+ };
+ const methods=[...new Set(rows.map(x=>x.method))];
+ return '<h2>按首推初差分段 · 模拟 '+order+' 推内合格率变化</h2>'
+ +table(["方法",...bands.map(l=>fix(l/100)+"～"+fix((l+4)/100))],methods.map(format),r=>["live20","recent_ladder","cautious20"].map(policyName).includes(r[0]))
+ +note("单位为百分点。样本分段按初测固定，不随中途换直径或偏差变小转入其他区间。小分组的少数变化就可能引起较大波动。");
+}
+function isolateFirst(engine,month) {
+ const local=db.first_ablation.filter(x=>x.engine===engine&&(month==="all"||x.month===month));
+ if(!local.length) return "";
+ const titles={all:"全部拟改档",increased:"历史达标占比提高",unchanged:"历史达标占比持平",zero:"其中两档均为零",over:"新档预计差仍 > 0.16"};
+ const tr=Object.entries(titles).map(([key,name])=>{
+   const g=local.filter(x=>x.subset===key);
+   return [name,num(sum(g,"products")),...["gained1","lost1","net1","net3","net5","saved_pushes"].map(z=>fix(sum(g,z),1))];
+ });
+ return '<h2>只改第一推 · 两边复推都用受限近邻</h2>'
+ +note("当前响应假设和月份下，近指令 20 颗法对照保留原首推。第 2 推起双方都按各自的新复测选比例，不使用该产品的后续实测。")
+ +table(["近指令 20 颗法","样本","首推新增","首推损失","首推净增","三推内净增","五推内净增","少推次数"],tr)
+ +note("数值按重复抽样取平均，前三列净增为模拟颗数。占比持平表示仅预计最大余差变小。两档均为零属于持平的一部分，末行与前面会有重叠。");
+}
+
+function initSim(){
+ $("sim").innerHTML=msg("<b>模拟结果和设备实绩分开看。</b> 模拟把原策略和候选放在相同的初测上，重复试算。每颗的重复次数不增加独立样本数。现场没有对应的自动第 5 推试验，因此无法承诺达标。",true)
+ +'<div class="panel"><div class="filters">'+control("scope","方法",{main:"重点比较",all:"全部方法"},"main")+control("engine","响应假设",engines,"anchor50")
+ +control("simMonth","月份",monthItems,"all")+control("sort","排序",{"1":"首推变化","3":"三推内变化","5":"五推内变化"},"3")
+ +'</div><div id="simTable"></div></div><div class="panel" id="solo"></div><div class="panel" id="simBands"></div><div class="panel" id="sensitivity"></div>'
+ +panel("如何理解这些试算",'<p>同类响应抽取使用当时历史中邻近产品的实际六向变化。单位响应缩放在此基础上按指令比例调整。两者从第一推起生成整条轨迹，先看原策略模拟与实测的差距。</p>'
+ +'<p class="hint">分叉后重算从真实初测开始。第一次换档时，在原比例的六向复测上按选定斜率叠加变化，之后两条分支都用同一套历史近邻和随机数，不再读取该颗后续实绩。参考策略在分叉后的动作也由冻结历史生成，故每条策略的配对基准可能不同。</p>'
+ +note("一档规则为对端降一档，同点且最大差缩小不超过 0.03 时升一档，其他保持原值。两组指本时间窗开始前历史六向中位数及其最近 20 次推动的六向中位数。第 3 和第 4 推合组，同一颗可能贡献两次。模拟分叉后的十二点均值沿用最后可见值。严格首推和三法同值来自同一快照的首推研究。一档基线包括同点变差时升档，恶化不升档版排除这类情况。复推两法同意、受限近邻遇到换端时直接降一档，其余才看分数。受限近邻禁止同点恶化时升档。变化值均为百分点，正值表示模拟中增加。"));
+ for(const k of ["scope","engine","simMonth","sort"]) $(k).onchange=drawSim;
+ drawSim();
+}
+function drawSim(){
+ const engine=$("engine").value,month=$("simMonth").value,order=$("sort").value;
+ const rows=month==="all"?db.summary.filter(x=>x.engine===engine):db.sim.filter(x=>x.engine===engine&&x.month===month).map(x=>({
+   ...x,avg:x.attempts/x.n,reverse:x.reverse/x.n,reference_reverse:x.base_reverse/x.n,new_first:x.first_new/x.repeats,lost_first:x.first_lost/x.repeats,far_fraction:x.far/Math.max(1,x.borrowed),changed_fraction:x.affected/x.n,
+   diff1:x.delta1,diff3:x.delta3,diff5:x.delta5
+ }));
+ const ref=rows.find(x=>x.method==="original"),g=obs.find(x=>x.month===month);
+ if(!ref){$("simTable").innerHTML=note("无可用历史。");return;}
+ const tr=rows.filter(visibleStrategy).sort((a,b)=>b["diff"+order]-a["diff"+order]).map(x=>[
+   policyName(x.method),pct(x.changed_fraction),pt(x.diff1),pt(x.diff3),pt(x.diff5),fix(x.new_first,1),fix(x.lost_first,1),
+   pct(x.rate1),pct(x.rate3),pct(1-x.rate5),fix(x.avg,3),fix(x.reverse*100,2),pt(x.reverse-x.reference_reverse),pct(x.far_fraction)
+ ]);
+ $("simTable").innerHTML='<h3>原策略模拟与历史记录的差距</h3>'+table(["来源","产品数","首推过","三推内过","五推内过"],[
+ ["历史观测，含干预",num(g.n),pct(g.rate1),pct(g.rate3),pct(g.rate5)],
+ ["未改档模拟",num(ref.products),pct(ref.rate1),pct(ref.rate3),pct(ref.rate5)]
+ ])+note("历史记录中的第五推可能含人工干预。模拟借用同厂第 3、4 推的数据。原策略模拟首推率与实测相差 "+pt(ref.rate1-g.rate1)+" 个百分点。借用近邻的动作相差超过 15% 的占比为 "+pct(ref.far_fraction)+"。外推差异越大，试算越需谨慎。")
+ +'<h3>策略相对配对基准的变化及模拟绝对值</h3>'
+ +table(["策略","改档产品","Δ1 推","Δ3 推","Δ5 推","首推新增","首推损失","模拟 1 推过","模拟 3 推内过","模拟 5 推未过","平均推次","反向 / 百颗","反向变化 / 百颗","借用差 >15%"],tr,r=>["live20","recent_ladder","cautious20"].map(policyName).includes(r[0]))
+ +note("变化是每颗独立切换时的估计，无法模拟整线长期换策略后跨产品历史的变化。")
+ +note("每行变化均与该行同步分叉的基准比。Δ 表示累计合格率之差，单位为百分点。首推新增、损失按重复模拟的平均颗数表示。平均推次将第 5 次仍未通过的产品按 5 次计，反向次数按每次复测原直径反向超差累加。分配的初测产品集合不因方法变化。");
+ $("solo").innerHTML=isolateFirst(engine,month);
+ $("simBands").innerHTML=simBands(engine,month,order);
+ const methods=[...new Set(db.summary.filter(visibleStrategy).map(x=>x.method))];
+ const matrix=methods.map(k=>{
+  const g=db.summary.filter(x=>x.method===k);
+  const a=g.find(x=>x.engine===engine);
+  return [policyName(k),...Object.keys(engines).map(e=>pt(g.find(x=>x.engine===e)?.["diff"+order])),
+    a?pt(a["lo"+order])+" ～ "+pt(a["hi"+order]):"—"];
+ });
+ $("sensitivity").innerHTML='<h2>五种假设下的 '+order+' 推内合格率变化 · 合并月份</h2>'
+ +table(["方法","同类抽取","单位缩放","分叉 0.25","分叉 0.50","分叉 0.75","所选假设的日抽样 95% 区间"],matrix,r=>["live20","recent_ladder","cautious20"].map(policyName).includes(r[0]))
+ +note("近邻选档与响应模拟器共享历史、距离特征和权重，可能偏向近邻。可在算法比较页查看独立的复推单步核对。按生产日有放回抽样，区间未包含模型假设偏差。不同响应假设的结论若一致，可优先验证。不能据此视为已实现提升。");
+}
+
+const candidates=new Map(), inputPoints=new Map();
+if(db.points) for(const row of db.points.rows) inputPoints.set(row[0],row.slice(1));
+if(db.details) for(const line of db.details.rows){
+ const row=Object.fromEntries(db.details.fields.map((k,i)=>[k,line[i]]));
+ if(!candidates.has(row.case_no)) candidates.set(row.case_no,[]);
+ candidates.get(row.case_no).push(row);
+}
+const cause={low_gain:"改善不足 0.005",few_neighbors:"同指令范围少于 10 颗",reverse_risk:"反向超差风险较高",less_often:"历史达标占比变差",eligible:"符合，但有更合适档"};
+function explanation(x){
+ const key=x.case_no, p=inputPoints.get(key), options=candidates.get(key)||[];
+ if(!p) return "";
+ const chosen=options.find(q=>q.chosen), target=chosen?chosen.alt:x.ratio;
+ const change=chosen?"拟调为 "+fix(target)+"，整数修正值 "+x.value+" → "+chosen.proposed:"保留 "+fix(target)+"，整数修正值 "+x.value;
+ let reason=chosen&&chosen.alt_peak>0.16?"预计余差仍超限，复测前不能判合格。":"最终按真实复测的六径判断。";
+ if(chosen&&chosen.alt_share===chosen.base_share) reason+=" 历史代入达标占比持平，调整只基于预计超差量减少。";
+ const details=options.map(r=>[
+   fix(r.alt),r.proposed,r.close20_n,fix(r.base_peak,4),fix(r.alt_peak,4),pct(r.base_share),pct(r.alt_share),
+   pct(r.alt_reverse),r.chosen?"本颗所选":cause[r.reason]
+ ]);
+ const diam=Array.from({length:6},(_,k)=>[k+1+" ↔ "+(k+7),fix(p[k]),fix(p[k+6]),fix(Math.abs(p[k]-p[k+6])),
+   (x.pos===k+1||x.pos===k+7)?"推点 "+x.pos:""]);
+ const show=options.length?table(["备选比例","修正值","参考颗数","原档预计差","新档预计差","原档过占比","新档过占比","新档反向","判断"],details,r=>r.at(-1)==="本颗所选")
+   :note("没有同时满足同厂、同点、偏差档、相似历史和指令范围的备选。保留原比例。");
+ return '<h3>这颗的首推怎么算 · 近指令 20 颗</h3><p class="hint">初差 '+fix(x.df)+'，原比例 '+fix(x.ratio)+'。<b>'+change+'</b>。'+reason+'</p>'
+ +show+(options.length?note("参考产品必须同时靠近原档和新档。每行使用同一组参考计算两档，不同备选的参考组可以不同。预计差为六径最大绝对余差。占比按参考响应代入本颗计算，不能当成真实概率。"):"")
+ +'<details><summary>查看初测 12 点与对径差</summary>'+table(["对径点号","前点","后点","绝对差","原动作"],diam,r=>r.at(-1)!=="")
+ +note("整数修正值 = 向下取整（最大差 × 比例 × 50）。实际计算先转成百分之一整数再做整除，避免浮点误差。")+'</details>';
+}
+
+const historyById=new Map();
+for (const line of db.trace.rows) {
+ const row=Object.fromEntries(db.trace.fields.map((key,i)=>[key,line[i]]));
+ if(!historyById.has(row.case_no)) historyById.set(row.case_no,[]);
+ historyById.get(row.case_no).push(row);
+}
+const histories=Array.from(historyById.values()).reverse();
+let filtered=[],pageIndex=0;
+function endKey(g){
+ const t=g.at(-1);
+ return t.outcome==="pass"?"p"+t.step:t.step===5&&t.known?"fail":"unknown";
+}
+function initTrace(){
+ $("trace").innerHTML=msg("每一行都是原有指令下的实际轨迹。右侧算法表假设此前仍用原指令，只试算当前一步。改过档后要用新的实测值重算，不能照抄下几行。")
+ +'<div class="panel"><div class="filters">'+control("traceMonth","主回放",monthItems,"all")
+ +control("status","结局",{all:"全部",p1:"1 推过",p2:"2 推过",p3:"3 推过",p4:"4 推过",p5:"5 推过",fail:"5 推仍失败",unknown:"记录断链"},"p2")
+ +control("firstBand","初测差",{all:"全部",b26:"0.26～0.30",b31:"0.31～0.35",b36:"0.36～0.40",b41:"0.41～0.45",b46:"0.46～0.50"},"all")
+ +control("direction","轨迹特征",{all:"全部",same:"出现同点复推",opposite:"出现换端",other:"出现换直径",adjust:"一档规则拟改档",live:"20 颗法拟改首推",recent:"近期迁移拟改首推",close:"近指令 20 颗拟改",decay:"半日衰减拟改首推",positive:"近指令占比提高",flat:"近指令占比持平",zero:"近指令两档均为零",over:"拟改后预计仍超差"},"all")
+ +'<label>全局样本号<input type="search" id="id" maxlength="8" placeholder="输入编号"></label><button id="seek">查找</button><button id="reset">重置</button></div><div class="filters" id="quick"></div><p class="note" id="hint"></p></div>'
+ +'<div class="caseGrid"><div class="panel"><div class="between"><b id="count"></b><div class="row"><button id="prior">上页</button><button id="later">下页</button></div></div><div class="caseList" id="list"></div></div><div class="panel" id="detail"></div></div>';
+ for(const name of ["traceMonth","status","firstBand","direction"]) $(name).onchange=()=>{$("id").value="";filterHistory();};
+ const picks=histories.filter(g=>candidates.get(g[0].case_no)?.some(x=>x.chosen));
+ const held=histories.find(g=>!candidates.has(g[0].case_no));
+ const examples=[["看原本未过的建议",picks.find(g=>g[0].outcome!=="pass")],["看原本已过的反例",picks.find(g=>g[0].outcome==="pass")],["看保留原档",held]];
+ for(const [label,g] of examples) if(g){const b=document.createElement("button");b.textContent=label;b.onclick=()=>{$("id").value=g[0].case_no;filterHistory()};$("quick").append(b);}
+ $("id").onkeydown=e=>{if(e.key==="Enter")filterHistory();};
+ $("id").onsearch=filterHistory;$("seek").onclick=filterHistory;
+ $("reset").onclick=()=>{for(const key of ["traceMonth","status","firstBand","direction"]) $(key).value="all";$("id").value="";filterHistory();};
+ $("prior").onclick=()=>{pageIndex--;drawHistory();};$("later").onclick=()=>{pageIndex++;drawHistory();};filterHistory();
+}
+function filterHistory(){
+ const id=$("id").value.trim(),mo=$("traceMonth").value,b=$("firstBand").value,dir=$("direction").value;
+ filtered=histories.filter(g=>{
+   if(id) return String(g[0].case_no)===id;
+   if(mo!=="all"&&g[0].time.slice(0,7)!==mo) return false;
+   if($("status").value!=="all"&&endKey(g)!==$("status").value) return false;
+   if(b!=="all"&&Math.floor((Math.round(g[0].df*100)-26)/5)*5+26!==Number(b.slice(1))) return false;
+   if(["positive","flat","zero","over"].includes(dir)){
+     const rec=candidates.get(g[0].case_no)?.find(x=>x.chosen);
+     if(!rec) return false;
+     return {positive:rec.alt_share>rec.base_share,flat:rec.alt_share===rec.base_share,zero:rec.alt_share===0,over:rec.alt_peak>.16}[dir];
+   }
+   const key={live:"live20_ratio",recent:"recent_ladder_ratio",close:"close20_ratio",decay:"decay_ratio"}[dir];
+   if(key){const r=g[0][key];return r!=null&&r!==g[0].ratio;}
+   return dir==="all"||g.some(x=>dir==="adjust"?x.one_step_ratio!=null&&x.ratio!==x.one_step_ratio:x.direction===dir);
+ });
+ $("hint").textContent=id?"全局查找忽略其他筛选，仅含主回放的重点区间。":"按样本号倒序。初测不合格且发生过首推的产品才进入分母。";
+ pageIndex=0;drawHistory();
+}
+function endName(g){
+ const k=endKey(g);
+ if(k==="fail") return "5 推未过，停止";
+ if(k==="unknown") return "断链，结果未知";
+ return k.slice(1)+" 推合格，停止";
+}
+function drawHistory(){
+ const n=8, slice=filtered.slice(pageIndex*n,(pageIndex+1)*n);
+ $("prior").disabled=pageIndex===0;$("later").disabled=(pageIndex+1)*n>=filtered.length;
+ $("count").textContent=num(filtered.length)+" 颗";
+ $("list").innerHTML=slice.map(g=>'<button data-case="'+g[0].case_no+'"><span><b>#'+g[0].case_no+'</b>　'+fix(g[0].df)+'<small>'+g[0].time.slice(5,16)+'</small></span><span class="'+(endKey(g).startsWith("p")?"ok":"bad")+'">'+endName(g).split("，")[0]+'</span></button>').join("");
+ if(!slice.length){$("detail").textContent="没有符合条件的样本。";return;}
+ for(const el of document.querySelectorAll("#list button")) el.onclick=()=>trajectory(historyById.get(Number(el.dataset.case)));
+ trajectory(slice[0]);
+}
+function trajectory(g){
+ for(const el of document.querySelectorAll("#list button")) el.setAttribute("aria-pressed",String(Number(el.dataset.case)===g[0].case_no));
+ const flow=g.map(x=>'<div class="'+(x.outcome==="pass"?"done":"ng")+'"><small>第 '+x.step+' 推 · '+x.pos+' 号</small><b>'+fix(x.df)+' → '+fix(x.post)+'</b><small>'+outcomes[x.outcome]+'</small></div>').join("");
+ const table1=g.map(x=>[x.step,dirs[x.direction],x.pos,fix(x.ratio),x.value,fix(x.gap,1),fix(x.post),outcomes[x.outcome]]);
+ const table2=g.map(x=>[x.step,fix(x.ratio),fix(x.step===1?x.live20_ratio:x.knn_ratio),fix(x.step===1?x.live20_ratio:x.guard_knn_ratio),
+ fix(x.step===1?x.close20_ratio:x.guard_knn_ratio),fix(x.step===1?x.decay_ratio:x.guard_knn_ratio),
+ fix(x.step===1?x.recent_ladder_ratio:x.guard_knn_ratio),fix(x.step===1?x.benefit_ladder_ratio:x.guard_knn_ratio),
+ fix(x.step===1?x.live20_ratio:x.steady_ratio)]);
+ const text=g.at(-1).step===5?"第 5 推实测可能包含现场干预，离线自动试算单独使用第 3～4 推的响应规律。":"遇到首个合格复测即结束。";
+ $("detail").innerHTML='<div class="between"><h2>样本 #'+g[0].case_no+'　'+g[0].time.slice(0,19)+'</h2><b class="'+(endKey(g).startsWith("p")?"ok":"bad")+'">'+endName(g)+'</b></div>'
+ +'<div class="stepFlow">'+flow+'</div><h3>原有动作与实测</h3>'
+ +table(["推次","相对上次","点号","原比例","修正值","间隔（秒）","复测最大差","结果"],table1)
+ +note(text+" 记录断链时不推断该次结果。")
+ +explanation(g[0])
+ +'<h3>用每一步当时的信息单独选比例</h3>'+table(["推次","原比例","20 颗 + 近邻","20 颗 + 受限近邻","近指令 20 颗 + 受限近邻","半日衰减 + 受限近邻","近期迁移 + 受限近邻","跨线 + 受限近邻","20 颗 + 恶化不升档"],table2)
+ +note("首推建议只使用初测和已完成历史，含后来出现长停顿的首推。复推候选仅展示连续步骤。第 5 推、间隔异常、PLC 点号与最大差不一致、数据断链及其后的行均不参与实绩排序。上表任何候选改变都需要新的复测。");
+}
+$("foot").textContent="离线研究　·　SQL 快照上限 "+db.info.max_id+"　·　数据截至 "+db.info.last.slice(0,16)+"　·　轨迹指纹 "+db.info.data_sha256.slice(0,16)+"…　·　未写生产库或 PLC";
+initSummary();initWindows();initModels();initSim();initTrace();
+</script>
+</body>
+</html>

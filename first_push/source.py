@@ -57,12 +57,13 @@ def odbc_string(values, driver):
         ";ApplicationIntent=ReadOnly;APP=SqlLineFirstPush")
 
 
-def measurement_query():
+def measurement_query(*, full_trace=False):
     # 全历史排名后再选时间窗，避免把跨日复测当作新产品初测。
     pivot = ",\n".join(
         f"MAX(CASE WHEN PointIndex={i} THEN CAST(PointValue*100 AS int) END) AS p{i}"
         for i in range(1, 13)
     )
+    first_pair = "" if full_trace else "WHERE a.row_num<=2"
     return f"""
     WITH ordered AS (
       SELECT Id, MIN(Id) OVER (PARTITION BY SN) AS anon,
@@ -78,11 +79,11 @@ def measurement_query():
     SELECT a.anon,a.row_num,a.[time],a.factory,a.cc,a.mx,a.pos,a.ratio,a.[value],
       a.Torque AS torque,{','.join('p.'+p for p in POINTS)}
     FROM ordered a LEFT JOIN points p ON a.Id=p.RecordId
-    WHERE a.row_num<=2 ORDER BY a.[time],a.Id OPTION(MAXDOP 1)
+    {first_pair} ORDER BY a.[time],a.Id OPTION(MAXDOP 1)
     """
 
 
-def load_records(limit=None, config=CONFIG):
+def load_records(limit=None, config=CONFIG, *, full_trace=False):
     drivers = [f"ODBC Driver {i} for SQL Server" for i in (18, 17)]
     driver = next((d for d in drivers if d in pyodbc.drivers()), None)
     if driver is None:
@@ -98,7 +99,7 @@ def load_records(limit=None, config=CONFIG):
         if limit is not None and not 0 < limit <= high:
             raise ValueError("无效的快照上限")
         high = limit or high
-        cur.execute(measurement_query(), high, high)
+        cur.execute(measurement_query(full_trace=full_trace), high, high)
         names = [c[0] for c in cur.description]
         rows = pd.DataFrame.from_records(cur.fetchall(), columns=names)
         return high, rows

@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; object-src 'none'; form-action 'none'; base-uri 'none'">
+<title>定子同心度 · 首推比例研究</title>
+<style>
+:root{--ink:#152d40;--label:#52687a;--line:#dae4e8;--teal:#006e68;--light:#e3f3ee;--orange:#ad5217;--rust:#b34232;--amber:#fff2de;--blue:#426797;--bg:#f3f6f7}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.6 "Microsoft YaHei UI","PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+header{background:#112f42;color:#fff;border-bottom:4px solid #1fa18c}
+main,.wrap{max-width:1450px;margin:auto;padding:0 3.4%}
+header .wrap{padding-top:24px;padding-bottom:22px}
+h1,h2,h3,p{margin:0}h1{font-size:28px;line-height:1.4;letter-spacing:.5px}h2{font-size:19px;margin-bottom:8px}h3{font-size:16px;margin:10px 0 7px}
+header p{margin-top:6px;color:#c4d4dc;font-size:14px}
+main{padding-bottom:40px}
+.row,.between,.filters,.tabs,.legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.between{justify-content:space-between}
+.tabs{gap:5px;margin:20px 0 14px;border-bottom:1px solid #c6d7dd}
+button,select,input{font:inherit;color:inherit;border:1px solid #c3d4da;background:white;border-radius:6px;padding:6px 11px;max-width:100%}
+button,select{cursor:pointer}button:hover,button:focus-visible{border-color:var(--teal);color:var(--teal)}
+button:disabled{cursor:default;opacity:.45}
+.tabs button{color:var(--label);background:transparent;border:none;border-bottom:3px solid transparent;padding:10px 16px;border-radius:0;font-weight:600}
+.tabs button[aria-selected=true]{color:var(--teal);border-color:var(--teal)}
+button.primary{background:var(--teal);border-color:var(--teal);color:white}
+.grid,.kpis,.split{display:grid;gap:16px;align-items:start;margin-top:16px}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis{grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch}.split{grid-template-columns:minmax(315px, .85fr) minmax(0,1.6fr)}
+.panel,.kpis>div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px 20px;min-width:0}
+section>.panel{margin-top:16px}
+.kpis>div{padding:15px 18px}.kpis b{display:block;font-size:29px;line-height:1.4;color:var(--teal);margin:4px 0}
+small,.muted,.note,footer,.kpis span{font-size:13px;color:var(--label)}.note{margin-top:10px}
+.callout,.caution{padding:12px 15px;border-radius:6px;line-height:1.65;background:var(--light);color:#135b52}
+.caution{background:var(--amber);color:#804011}
+.tag{display:inline-block;border-radius:5px;font-size:13px;font-weight:600;padding:3px 9px;color:var(--teal);background:var(--light)}
+.warn{color:var(--orange);background:var(--amber)}.bad{color:var(--rust)}.good{color:var(--teal)}
+.scroll{overflow:auto;max-width:100%}
+.grid>*{min-width:0}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px}
+th,td{text-align:right;padding:8px 10px;border-bottom:1px solid #e2eaee}
+th{background:#f2f6f8;color:#465f70;font-weight:600}
+td:first-child,th:first-child{text-align:left}tr.active td{background:var(--light);font-weight:600}
+tbody tr:hover{background:#f6f9fa}tbody tr:last-child td{border-bottom:none}
+.meter{height:8px;background:#e7edf1;border-radius:3px;overflow:hidden;display:flex;margin-top:4px}
+.meter i,.key{display:block;height:100%;background:#218876}
+.key{width:10px;height:10px;border-radius:2px}
+.legend{font-size:13px;color:var(--label);margin:8px 0;gap:16px}
+.legend span{display:flex;align-items:center;gap:5px}
+.filters label{display:flex;flex-direction:column;font-size:13px;color:var(--label);gap:4px}
+.filters select,.filters input{color:var(--ink);font-size:14px}.filters{align-items:end}
+#caseId{width:115px}.entry{padding:8px 9px;width:100%;border:1px solid transparent;border-bottom:1px solid var(--line);text-align:left;border-radius:4px;display:flex;justify-content:space-between;align-items:center}
+.entry[aria-pressed=true]{background:var(--light);border-color:#7ab7ab}
+.entry small{display:block}
+.detail span{font-size:13px;color:var(--label)}.detail b{font-size:22px;display:block}
+.detail{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.detail>div{padding:10px;background:var(--bg);border-radius:6px}
+.detail>div:nth-child(2){background:var(--light)}
+.diam{display:grid;grid-template-columns:42px 1fr 45px;gap:8px;align-items:center;margin:6px 0;font-size:12px;line-height:1.24}
+.diam>div{position:relative;background:#f2f6f8;border-radius:3px}.diam i{display:block;height:9px;margin:3px 0;border-radius:2px}
+.diam b{font-size:13px}.limit{position:absolute;top:0;bottom:0;border-right:2px dashed #393e49}.points{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-top:9px}
+.points span{padding:4px 2px;background:var(--bg);text-align:center;border-radius:4px;font-size:13px}.points em{display:block;font-style:normal;font-size:11px;color:var(--label)}
+.points .push{background:#c9ece4;color:#00584a}
+details{margin:10px 0}summary{cursor:pointer;font-weight:600}
+footer{margin-top:20px;padding:12px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+[hidden]{display:none!important}
+@media(max-width:1000px){.kpis{grid-template-columns:1fr 1fr}.grid,.split{grid-template-columns:1fr}#list{max-height:300px;overflow:auto}}
+@media(max-width:600px){h1{font-size:22px}h2{font-size:17px}body{font-size:14px}.tabs{gap:1px}.tabs button{padding:8px 7px}.panel,.kpis>div{padding:13px}.kpis b,.detail b{font-size:21px}.grid,.kpis,.split{gap:9px}.filters{gap:7px}.filters select{max-width:150px}.detail>div{padding:6px}.detail span{font-size:12px}}
+</style>
+</head>
+<body>
+<header><div class="wrap between"><div><h1>定子同心度 · 首推比例研究</h1><p id="subtitle"></p></div><span class="tag warn">离线回放　未下发 PLC</span></div></header>
+<main>
+<nav class="tabs" aria-label="研究页面">
+<button data-page="summary" aria-selected="true">研究结论</button>
+<button data-page="why">失效分析</button>
+<button data-page="compare">算法对比</button>
+<button data-page="cases">逐颗复核</button>
+<button data-page="sim">假设模拟</button>
+</nav>
+<section id="summary"></section>
+<section id="why" hidden></section>
+<section id="compare" hidden></section>
+<section id="cases" hidden></section>
+<section id="sim" hidden></section>
+<footer id="foot"></footer>
+</main>
+<script id="source" type="application/json">__DATA_JSON__</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const db=JSON.parse($("source").textContent);
+const unpack=d=>d.rows.map(row=>Object.fromEntries(d.fields.map((k,i)=>[k,row[i]])));
+const cases=unpack(db.cases),options=new Map();
+for(const item of unpack(db.options)){
+ if(!options.has(item.case_no)) options.set(item.case_no,[]);
+ options.get(item.case_no).push(item);
+}
+const main=cases.filter(x=>x.part==="test");
+const num=x=>Number(x).toLocaleString("zh-CN");
+const pct=x=>Number.isFinite(x)?(100*x).toFixed(2)+"%":"—";
+const pp=x=>Number.isFinite(x)?(x>0?"+":"")+(100*x).toFixed(2):"—";
+const fix=(x,p=2)=>Number.isFinite(x)?x.toFixed(p):"—";
+const sum=(g,key)=>g.reduce((total,x)=>total+(x[key]||0),0);
+const rate=g=>pct(sum(g,"observed_at_original")/g.length);
+const action=x=>x.value!==x.chosen_value;
+const agrees=x=>x.value!==x.agree;
+const triple=x=>agrees(x)&&x.agree===x.benefit;
+const review=x=>x.value!==x.gate70;
+const months=db.info.folds;
+const slots={test:"主回放 · 15 日起",valid:"复核 · 8～14 日",check:"复核 · 1～7 日"};
+const result={pass:"合格",same_side:"同向超差",reverse_side:"反向超差",other_diameter:"其他直径超差"};
+const names={large:"始终选较大指令",V1_LightGBM:"上版 LightGBM",V1_ExtraTrees:"上版 ExtraTrees",TwoRisks:"分向风险",RiskSlope:"风险斜率",LocalTilt:"近期方向偏好",SharedRisk:"跨档分向风险",IntervalForest:"可行区间森林",PairedLogit:"成对逻辑回归",MidBoost:"中段专用 LightGBM",RecentResponse:"最近 30 颗响应",ShapeResponse:"六向响应森林",Transfer:"近邻残差迁移",CentralMargin:"六向中心余量",Vote:"三模型投票",RecentTransfer:"同点近期响应"};
+const riskNames={...names,V1_R2R:"上版 LightGBM + 反馈",Blend:"近期响应与上版反馈均分"};
+const modes={context:"相似工况筛选",agree:"两种方法同值",benefit:"跨线收益法",gate70:"初筛",recent:"同点近期法",gate60:"风险门槛 0.60",gate80:"风险门槛 0.80",loose:"宽松投票",next_up:"下一档较大值",largest:"候选内最大值",retain:"保持原值"};
+const why={candidate:"满足筛选条件",above_060:"超出研究范围",no_similar_history:"相似工况样本不足",insufficient_history:"原档或替代档缺少有效历史",original_not_high_risk:"原动作风险未达门槛",shape_disagrees:"六向响应未获支持",reverse_risk:"原推点反向风险偏高",no_joint_gain:"六向联合改善不足",step_1_2:"修正值仅差 1～2",direction_unclear:"调整方向不一致",risk_conflict:"分向风险估计冲突",disagree:"支持票数不足",small_gap:"模型平均分差太小"};
+const esc=x=>String(x).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+function table(headers,rows,active=()=>false){
+ const cells=(g,tag)=>g.map(t=>"<"+tag+">"+t+"</"+tag+">").join("");
+ return '<div class="scroll"><table><thead><tr>'+cells(headers,"th")+'</tr></thead><tbody>'+rows.map((r,i)=>'<tr class="'+(active(r,i)?"active":"")+'">'+cells(r,"td")+'</tr>').join("")+'</tbody></table></div>';
+}
+function choices(id,label,items,def){
+ return '<label>'+label+'<select id="'+id+'">'+Object.entries(items).map(([v,t])=>'<option value="'+esc(v)+'"'+(v===def?" selected":"")+'>'+esc(t)+'</option>').join("")+'</select></label>';
+}
+const stats=rows=>'<div class="kpis">'+rows.map(([a,b,c])=>'<div><span>'+a+'</span><b>'+b+'</b><small>'+c+'</small></div>').join("")+'</div>';
+const panel=(h,t)=>'<div class="panel"><h2>'+h+'</h2>'+t+'</div>';
+const note=t=>'<p class="note">'+t+'</p>';
+const msg=(t,warn=false)=>'<div class="'+(warn?"caution":"callout")+'">'+t+'</div>';
+const tag=(t,warn=false)=>'<span class="tag'+(warn?" warn":"")+'">'+t+'</span>';
+const picks=(part,m)=>db.policy.filter(x=>x.part===part&&x.method===m);
+const countBy=(g,key)=>g.filter(x=>x.actual_outcome===key).length;
+const metric=(name,set,part="test")=>db.ranking.filter(x=>x.part===part&&x.model===name&&x.subset===set);
+function rank(name,set,part="test"){
+ const g=metric(name,set,part); return sum(g,"wins")/sum(g,"n");
+}
+function openPage(id){
+ for(const el of document.querySelectorAll("main>section")) el.hidden=el.id!==id;
+ for(const el of document.querySelectorAll(".tabs button")) el.setAttribute("aria-selected",String(el.dataset.page===id));
+}
+for(const el of document.querySelectorAll(".tabs button")) el.onclick=()=>openPage(el.dataset.page);
+$("subtitle").textContent="初测最大差 0.26～0.50　·　六组复测全部 ≤ 0.16　·　数据截至 "+db.info.last.slice(0,16);
+$("foot").textContent="本地私有报告　·　SQL 快照上限 "+db.info.max_id+"　·　首推样本 "+num(db.info.counts.eligible)+" 颗　·　其中重点区间 "+num(db.info.middle)+" 颗　·　数据指纹 "+db.info.data_sha256.slice(0,16)+"…";
+
+function renderSummary(){
+ const early=main.filter(review), chosen=main.filter(action), both=main.filter(agrees);
+ const actual=sum(main,"observed_at_original"), p=picks("test","context");
+ const shift=db.common_cells[0], near=metric("Vote","near"), f=db.forward.filter(x=>x.part==="test"&&x.method==="context");
+ const match=months.map(m=>{
+   const g=main.filter(x=>x.month===m),c=g.filter(action);
+   return [m,num(g.length),num(sum(g,"observed_at_original")),rate(g),num(g.filter(review).length),num(c.length),num(g.filter(triple).length)];
+ });
+ const last=main.filter(x=>x.month===months.at(-1)&&action(x));
+ const ratios=[...new Set(last.map(x=>fix(x.chosen_ratio)))].sort().join("、");
+ const pos=[...new Set(last.map(x=>x.pos))].sort((a,b)=>a-b).join("、");
+ const text=last.length?(months.at(-1).slice(5)+" 月主回放的 "+last.length+" 颗候选来自 "+pos+" 号点，待验证比例为 "+ratios+"。"):"最后一个月没有通过筛选的候选。";
+ $("summary").innerHTML=msg("<b>当前用途是筛选值得复核的首推比例。</b>　"+text+" 其他点位和批次需要单独判断。")
+ +stats([
+ ["原比例实测首推合格率",pct(actual/main.length),num(actual)+" / "+num(main.length)+" 颗 · 主回放"],
+ ["通过相似工况筛选",num(chosen.length)+" 颗","初筛 "+num(early.length)+" 颗，按每个候选重新核对"],
+ ["三种方法选中同一指令",num(chosen.filter(triple).length)+" 颗","严格法和近期法同值 "+num(both.length)+" 颗，再核对跨线法"],
+ ["新比例实测合格率","未知","每颗产品只执行过一种首推比例"]
+ ])
+ +'<div class="grid">'+panel("按月查看首推结果",table(["主回放","样本","合格数","合格率","初筛","候选","三法同值"],match)
+ +note("每月 15 日至月末或快照截止。候选中有 "+num(sum(chosen,"observed_at_original"))+" 颗原本合格，"+num(chosen.length-sum(chosen,"observed_at_original"))+" 颗原本未过。后一个数字不能当作可挽回数量。")
+ +'<div class="row" style="margin-top:14px"><button class="primary" id="goCases">逐颗复核 →</button><button id="goPriority">三法同值</button><button id="seeFails">原本合格的反例</button></div>')
+ +panel("为什么还不能给出新合格率",'<p>同日、同厂、同点、同初始差只有一种指令的记录占整个重点区间的 <b>'+pct(sum(db.diagnostics,"one_cmd")/sum(db.diagnostics,"n"))+'</b>。人工调参、时间与来料变化会一起影响结果。</p>'
+ +'<h3>另一颗实际用了候选值的记录</h3>'
+ +table(["配对方式","数量","未过→过","过→未过"],[["24 小时配对后核对",sum(p,"matched"),sum(p,"fail_pass"),sum(p,"pass_fail")],["72 小时内相似后件",sum(f,"n"),sum(f,"gain"),sum(f,"loss")]])
+ +note("每行使用不同的匹配规则，数量不能相加。后件是另一颗产品，不能还原前件换比例的真实结果。"))+'</div>'
+ +'<div class="grid">'+panel("同样指令下，响应也会变",shift?table(["共同条件加权","12 点均值","单位响应","首推合格率"],[
+ ["11 月",fix(shift.p_a,4),fix(shift.gain_a,4),pct(shift.rate_a)],["12 月 8～25 日",fix(shift.p_b,4),fix(shift.gain_b,4),pct(shift.rate_b)]])
+ +note("在 "+shift.cells+" 个同厂、同点、同初差、同原修正值的共同组中，按两期较小样本数加权。单位响应表示原推点有向差缩减量（百分之一单位）除以修正值。需结合设备和材料记录核实原因。"):"缺少共同条件")
+ +panel("能不能选对比例方向",table(["方法","全部异结果对","相近指令对"],["V1_LightGBM","large","Vote","RecentTransfer"].map(k=>[names[k],pct(rank(k,"all")),pct(rank(k,"near"))]))
+ +note("相近指令相差不超过前件的 15%，其中有 "+sum(near,"n")+" 对一过一未过。表中是排对的比例，不能解释为一次合格率。"))+'</div>'
+ +panel("怎样算一颗的首推比例",'<p>先固定 PLC 推点，用 12 个读数还原六个有方向的差值。枚举过去 60 天同档用过的比例，换算整数修正值，分别检查同向不足、反向超差和其他直径超差。通过投票与相似工况筛选后，优先选六向得分改善且动作较小的一档。没有依据时保留原值。</p>'
+ +note("历史换算关系为 floor(初始最大差 × 比例 × 50)。修正值不等于已经核准的机械行程。近期法独立重算，用来检查结论是否一致。"));
+ $("goCases").onclick=()=>goCases("candidate");
+ $("goPriority").onclick=()=>goCases("three");
+ $("seeFails").onclick=()=>goCases("passed");
+}
+function renderWhy(){
+ $("why").innerHTML='<div class="panel"><div class="between"><h2>按位置和偏差段查看实测失效</h2>'
+ +choices("period","统计范围",{"late":"12 月 8～25 日",...Object.fromEntries(months.map(m=>[m,m+" 全回放"]))},"late")
+ +'</div><div id="reasons"></div></div><div class="grid" id="more"></div>';
+ $("period").onchange=drawWhy; drawWhy();
+}
+function drawWhy(){
+ const period=$("period").value;
+ const rows=cases.filter(x=>period==="late"?x.measured>="2026-12-08"&&x.measured<"2026-12-26":x.month===period);
+ const sizes=Object.keys(result).map(k=>countBy(rows,k));
+ const rowFor=(label,g)=>[label,num(g.length),rate(g),...Object.keys(result).map(k=>num(countBy(g,k)))];
+ const columns=["点号","数量","合格率","合格","同向","反向","其他"];
+ const pos=Array.from({length:12},(_,i)=>rowFor((i+1)+" 号",rows.filter(x=>x.pos===i+1)));
+ const band=[26,31,36,41,46].map(d=>rowFor(fix(d/100)+"～"+fix((d+4)/100),rows.filter(x=>Math.round(x.df*100)>=d&&Math.round(x.df*100)<=d+4)));
+ const gaps=db.position_gaps.filter(x=>x.period===(period==="late"?"12/08-25":period)&&x.weight>=30);
+ const noise=db.noise.filter(x=>x.part==="test");
+ $("reasons").innerHTML=stats([["首推实测合格",rate(rows),num(sizes[0])+" / "+num(rows.length)+" 颗"],
+ ["原直径同向超差",num(sizes[1]),"占未过产品 "+pct(sizes[1]/(rows.length-sizes[0]))],
+ ["原直径反向超差",num(sizes[2]),"需同时检查推过量风险"],
+ ["其他直径超差",num(sizes[3]),"原推点已达标，全周仍未达标"]])
+ +'<div class="grid"><div><h3>同一时期，不同点位</h3>'+table(columns,pos)
+ +note("点号由 PLC 确定，不可据此换推点。点位统计包含不同初始形状和时段。")
+ +'</div><div><h3>初测偏差越大，结果如何变化</h3>'+table(["初始差",...columns.slice(1)],band)
+ +'<h3>相邻推点在共同条件下的表现</h3>'
+ +(gaps.length?table(["点号 A / B","权重","A 合格率","B 合格率","A 单位响应","B 单位响应"],gaps.map(x=>[x.pos_a+" / "+x.pos_b,x.weight,pct(x.rate_a),pct(x.rate_b),fix(x.gain_a,3),fix(x.gain_b,3)])):"当前时段无单独汇总，请选 12 月 8～25 日。")
+ +note("同厂、同日、初差和整数修正值相同。每个共同组按两点较小数量加权，只显示总权重至少 30 的相邻点对。不同点对的样本结构不同。")+'</div></div>';
+ $("more").innerHTML=panel("只微调一两个指令单位，信号有多大",table(["修正值差","配对数","平均缩减","标准差","大档独过","小档独过"],db.paired_steps.map(x=>[esc(x.group),num(x.n),fix(x.avg_change,4),fix(x.sd,4),x.prefer_up,x.prefer_down]))
+ +note("9 月至快照日，同厂同点同初差、24 小时内匹配的不同产品。平均缩减为小指令减大指令的原直径复测有向差，含工况差异。"))
+ +panel("相同指令下也会一过一未过",table(["主回放","同指令对数","结果不同","有向差差距中位数"],noise.map(x=>[x.month,num(x.pairs),num(x.discordant),fix(x.median_abs)]))
+ +note("同厂同点同初差同修正值，24 小时内不重复配对。合并有 "+pct(sum(noise,"discordant")/sum(noise,"pairs"))+" 的产品对结果不同，波动包含来料及形状差异，无法直接推算仪器重复精度。"));
+}
+
+function renderCompare(){
+ const sub={near:"相差 ≤ 15%",all:"所有不同指令",near3:"≤ 15% 且相差 ≥ 3",available3:"历史可选且相差 ≥ 3",step12:"相差 1～2",tight:"≤ 15% · 四小时且形状相近",low:"初差 0.26～0.35",high:"初差 0.36～0.50"};
+ $("compare").innerHTML='<div class="panel"><div class="between"><h2>对两种实绩指令排序</h2><div class="filters">'
+ +choices("compareSlot","时间窗",slots,"test")+choices("compareSet","比较范围",sub,"near")
+ +'</div></div><div id="ranks"></div></div><div id="secondary" class="grid"></div><div class="panel" id="policies"></div>';
+ $("compareSlot").onchange=drawCompare;$("compareSet").onchange=drawCompare;drawCompare();
+}
+function drawCompare(){
+ const part=$("compareSlot").value,set=$("compareSet").value;
+ const rows=metric("large",set,part), n=sum(rows,"n");
+ const methods=Object.keys(names).sort((a,b)=>rank(b,set,part)-rank(a,set,part));
+ const results=methods.map(k=>{
+   const u=db.uncertainty.find(x=>x.part===part&&x.subset===set&&x.model===k);
+   const g=metric(k,set,part), score=rank(k,set,part);
+   return [names[k],'<b>'+pct(score)+'</b>',num(sum(g,"ties")),pp(score-rank("large",set,part)),
+   u?pp(u.low)+" ～ "+pp(u.high):"—",...months.map(m=>pct(g.find(x=>x.month===m)?.score))];
+ });
+ $("ranks").innerHTML=note("同厂同点、同初始差、24 小时内选不同修正值，不复用产品。用前件初测给两档打分，仅一过一未过计分，平分计半。共 "+num(sum(rows,"total"))+" 对，计分 "+num(n)+" 对。")
+ +table(["方法","排序得分","平分对","比大档高（百分点）","按日抽样 95% 区间",...months.map(m=>m.slice(5)+" 月")],results,r=>r[0]===names.Vote||r[0]===names.RecentTransfer)
+ +note("区间对应相对较大指令的得分差，按生产日有放回抽样 3,000 次。只在部分子集计算。缺少数据的月份显示 —。历史数据参与过方法探索，比较仍需新批次验证。");
+ const forecasts=db.forecast.filter(x=>x.part===part&&x.group==="all");
+ const models=[...new Set(forecasts.map(x=>x.model))];
+ const perf=models.map(k=>{
+   const g=forecasts.filter(x=>x.model===k);
+   return [riskNames[k],fix(g.reduce((a,x)=>a+x.brier*x.n,0)/sum(g,"n"),4),...months.map(m=>fix(g.find(x=>x.month===m)?.brier,4))];
+ }).sort((a,b)=>Number(a[1])-Number(b[1]));
+ const byMonth=rows.map(x=>[x.month,num(x.total),num(x.n),pct(x.score)]);
+ $("secondary").innerHTML=panel("原指令的风险预测",table(["方法","Brier ↓",...months.map(m=>m.slice(5)+" 月")],perf)
+ +note("Brier 为预测分数和实际 0/1 的均方误差，越低越好。这里覆盖所选时间窗全体重点区间样本，和上表的异结果配对口径不同。近期法有效邻居不足时给中性分 0.5。"))
+ +panel("比较样本来自哪里",table(["月份","匹配对","计分对","大档独过比例"],byMonth)
+ +note("历史可选要求原档和候选档在此前 60 天满足同点、初差、形状、12 点均值及天数要求。若样本集中在少数时段，不宜外推到新工况。"));
+ const strategies=Object.keys(modes).map(k=>{
+   const g=picks(part,k), f=db.forward.filter(x=>x.part===part&&x.method===k);
+   return [modes[k],num(sum(g,"changed")),num(sum(g,"higher")),num(sum(g,"lower")),num(sum(g,"already_passed")),
+      num(sum(g,"matched")),num(sum(f,"n")),num(sum(f,"gain")),num(sum(f,"loss"))];
+ });
+ $("policies").innerHTML='<h2>从打分到逐颗选比例</h2>'+table(["筛选方法","候选数","增大","减小","原本已过","24h 对照","72h 相似对","未过→过","过→未过"],strategies,r=>r[0]===modes.context)
+ +note("原本已过的数量越多，改动可能影响的合格产品越多。最后两列仅对应 72 小时相似配对，比较的是不同产品，不能作为现场增益或损失。两种方法同值指相似工况筛选与同点近期法给出相同的新指令。")
+ +'<h3>再增加一颗仍用原指令的相似产品作对照</h3>'
+ +table(["规则",...months.map(m=>m.slice(5)+" 月相似对"),"三颗均找到","新档独过","原档独过"],["context","agree","benefit","recent","next_up"].map(k=>{
+    const f=db.forward.filter(x=>x.part===part&&x.method===k);
+    return [modes[k],...months.map(m=>sum(f.filter(x=>x.month===m),"n")),sum(f,"controlled"),sum(f,"c_gain"),sum(f,"c_loss")];
+ }))
+ +note("为后件再找同厂、同点、同初差且仍用原指令的产品，距后件不超过 24 小时。两颗都在前件之后 72 小时内，对前件的六向均方根差 ≤ 0.04，12 点均值差 ≤ 0.03。末两列比较这两颗后件，排除了前件自身，仍可能受人工换档和生产变化影响。");
+}
+function renderSim(){
+ $("sim").innerHTML=msg("<b>以下全部是条件模拟，不能当作实测合格率。</b> 先按初测选比例，之后才以该颗原指令的实测六向复测值作起点，假设增量沿指定方向线性叠加。实际接触、回弹、限位和来料变化均可能使假设失效。",true)
+ +'<div class="panel"><div class="filters">'+choices("simSlot","时间窗",slots,"test")
+ +choices("simMonth","月份",{all:"合并",...Object.fromEntries(months.map(m=>[m,m]))},"all")
+ +choices("slope","每单位响应（0.01 为一格）",{"0.25":"0.25 格","0.5":"0.50 格","0.75":"0.75 格"},"0.5")
+ +choices("angle","增量方向",{"-15":"−15°","0":"0°","15":"+15°"},"0")+'</div><div id="scenario"></div></div><div class="panel" id="bounds"></div>';
+ for(const id of ["simSlot","simMonth","slope","angle"]) $(id).onchange=drawSim;
+ drawSim();
+}
+function drawSim(){
+ const data=db.sensitivity.filter(x=>x.part===$("simSlot").value&&($("simMonth").value==="all"||x.month===$("simMonth").value));
+ const active=data.filter(x=>x.angle===Number($("angle").value)&&x.slope===Number($("slope").value));
+ const rows=Object.keys(modes).map(k=>{
+  const g=active.filter(x=>x.method===k);
+  return [modes[k],num(sum(g,"changed")),num(sum(g,"sim_new_pass")),num(sum(g,"sim_lost_pass")),num(sum(g,"sim_net")),num(sum(g,"sim_new_reverse")),pp(sum(g,"sim_net")/sum(g,"n"))];
+ });
+ const ctx=data.filter(x=>x.method==="context"),g=active.filter(x=>x.method==="context");
+ const matrix=[.25,.5,.75].map(s=>[fix(s),...[-15,0,15].map(a=>num(sum(ctx.filter(x=>x.slope===s&&x.angle===a),"sim_net")))]);
+ const bands=db.bounds.filter(x=>x.part===$("simSlot").value&&x.month===$("simMonth").value);
+ $("bounds").innerHTML='<h2>小幅调参能否跨线 · 分解原比例失败</h2>'
+ +'<p>固定按三种假设中最强的每单位 0.75 格，先忽略六条直径的相互影响，估算最有利的空间。下表只随月份和时间窗切换。</p>'
+ +table(["初始差","总数","实测合格率","实测失败","① 满幅仍不足","② 缺相似档","③ 有档但步长小","④ 暂未排除","严格候选"],bands.map(r=>[fix(r.lower/100)+"～"+fix((r.lower+4)/100),num(r.n),pct(1-r.failed/r.n),num(r.failed),num(r.far75),num(r.missing),num(r.too_small),num(r.possible),num(r.changed)]))
+ +note("①～④ 互不重复，合计为原比例失败数。① 复测最大超差量超过 0.75 × 向下取整的 15% 指令步长。剩余产品中，② 无相似工况下差至少 3 的选项，③ 有选项但最大步长仍不够。④ 只表示未被这个假设排除，不能视为可以挽回的数量。严格候选是独立统计，含原本合格的产品。");
+ $("scenario").innerHTML=stats([["原指令实测",num(sum(g,"original_pass"))+" / "+num(sum(g,"n")),"重点区间产品"],["严格候选",num(sum(g,"changed"))+" 颗","只检查这批改动"],
+ ["模拟新增合格",num(sum(g,"sim_new_pass"))+" 颗","在当前假设下"],["模拟丢失合格",num(sum(g,"sim_lost_pass"))+" 颗","原本合格，模拟中超差"]])
+ +'<h3>不同决策规则的模拟结果</h3>'+table(["规则","改动","新增过","丢失过","净变化","新增原点反向超差","净变化（百分点）"],rows,r=>r[0]===modes.context)
+ +'<h3>相似工况筛选的九种假设 · 净变化颗数</h3>'+table(["响应格数","−15°","0°","+15°"],matrix)
+ +note("计算式为复测有向差向量 − 斜率 × 修正值变化 × 各径与增量方向夹角的余弦。用未取整的结果检验六向是否全部 ≤ 0.16。三个斜率为敏感性分析设定，不是实际行程系数。表中不能用于直接决定现场比例。");
+}
+
+let filtered=[],cur=0,selected=null;
+const pageSize=9;
+function renderCases(){
+ const stages={candidate:"有离线候选",three:"三种方法同值",agree:"两种方法同值",benefit:"跨线收益法候选",passed:"候选中原本已过",held:"相似性筛掉",recent:"近期法改动且严格法保留",keep:"保留原比例",all:"全部产品"};
+ const bands={all:"全部偏差",26:"0.26～0.30",31:"0.31～0.35",36:"0.36～0.40",41:"0.41～0.45",46:"0.46～0.50"};
+ const pos=Object.fromEntries(Array.from({length:12},(_,i)=>["p"+(i+1),(i+1)+" 号"]));
+ $("cases").innerHTML='<div class="panel"><div class="filters">'
+ +choices("pick","复核范围",stages,"candidate")+choices("caseSlot","时间窗",{all:"全部",...slots},"test")
+ +choices("caseMonth","月份",{all:"全部",...Object.fromEntries(months.map(m=>[m,m]))},"all")
+ +choices("casePos","推点",{all:"全部",...pos},"all")+choices("caseBand","最大差",bands,"all")
+ +'<label>全局查样本号<input id="caseId" type="search" placeholder="输入编号" inputmode="numeric" maxlength="8"></label>'
+ +'<button id="find">查找</button><button id="reset">重置</button></div><p id="caseHint" class="note"></p></div>'
+ +'<div class="split"><div class="panel"><div class="between"><h2 id="caseCount"></h2><div class="row"><button id="prev">上一页</button><button id="next">下一页</button></div></div><div id="list"></div></div>'
+ +'<div class="panel" id="detail"></div></div>';
+ for(const id of ["pick","caseSlot","caseMonth","casePos","caseBand"]) $(id).onchange=()=>{ $("caseId").value="";filterCases(); };
+ $("prev").onclick=()=>{cur--;listPage();};$("next").onclick=()=>{cur++;listPage();};
+ $("reset").onclick=()=>goCases("candidate");
+ $("find").onclick=()=>filterCases();$("caseId").onkeydown=e=>{if(e.key==="Enter") filterCases();};
+ $("caseId").onsearch=()=>filterCases();filterCases();
+}
+function goCases(type){
+ openPage("cases");
+ $("pick").value=type;$("caseSlot").value="test";$("caseId").value="";
+ for(const k of ["caseMonth","casePos","caseBand"]) $(k).value="all";
+ filterCases();
+}
+function filterCases(){
+ const q=$("caseId").value.trim(), by=$("pick").value, pos=$("casePos").value;
+ const d=$("caseBand").value,slot=$("caseSlot").value,mon=$("caseMonth").value;
+ const checks={candidate:action,agree:agrees,three:triple,benefit:x=>x.value!==x.benefit,passed:x=>action(x)&&x.observed_at_original,
+   held:x=>x.reason==="no_similar_history",recent:x=>!action(x)&&x.recent!==x.value,keep:x=>!action(x),all:()=>true};
+ filtered=cases.filter(x=>{
+   if(q) return String(x.case_no)===q;
+   if(slot!=="all"&&x.part!==slot||mon!=="all"&&x.month!==mon||pos!=="all"&&"p"+x.pos!==pos) return false;
+   const delta=Math.round(x.df*100)-Number(d);
+   return (d==="all"||(delta>=0&&delta<=4))&&checks[by](x);
+ });
+ $("caseHint").textContent=q?"全局查找忽略其他筛选项，仅限本次回放的 0.26～0.50 样本。":"样本按时间倒序。编号只在同一份数据快照中有效。候选比例均未在当颗执行。";
+ cur=0;listPage();
+}
+function listPage(){
+ const page=filtered.slice(cur*pageSize,(cur+1)*pageSize);
+ $("caseCount").textContent=num(filtered.length)+" 颗 · "+(page.length?cur+1:0)+"/"+Math.ceil(filtered.length/pageSize);
+ $("prev").disabled=cur===0;$("next").disabled=(cur+1)*pageSize>=filtered.length;
+ $("list").innerHTML=page.map(x=>'<button class="entry" data-id="'+x.case_no+'"><span><b>#'+x.case_no+'</b>　'+x.pos+' 号 · '+fix(x.df)+'<small>'+x.measured.slice(5,16)+'　'+result[x.actual_outcome]+'</small></span>'
+ +tag($("pick").value==="benefit"?"跨线 "+fix(x.benefit_ratio):action(x)?fix(x.ratio)+" → "+fix(x.chosen_ratio):"保留 "+fix(x.ratio),!action(x))+'</button>').join("");
+ if(!page.length){$("detail").textContent="当前没有符合条件的样本。";return;}
+ for(const el of document.querySelectorAll(".entry")) el.onclick=()=>drawDetail(page.find(x=>x.case_no===Number(el.dataset.id)));
+ drawDetail(page[0]);
+}
+function dimensions(x){
+ const p=Array.from({length:12},(_,k)=>x["p"+(k+1)]);
+ const post=Array.from({length:6},(_,k)=>x["post_df"+(k+1)]);
+ const range=Math.max(.30,x.df,...post)+.02;
+ const bars=post.map((b,k)=>{
+   const a=Math.abs(p[k]-p[k+6]),color=b<=.16?"#218876":"#c15d2a",hl=(x.pos-1)%6===k;
+   return '<div class="diam"><b class="'+(hl?"good":"")+'">'+(k+1)+'↔'+(k+7)+'</b><div><span class="limit" style="left:'+(16/range)+'%"></span>'
+   +'<i style="background:#899fb4;width:'+(100*a/range)+'%"></i><i style="background:'+color+';width:'+(100*b/range)+'%"></i></div>'
+   +'<span>'+fix(a)+'<br><b style="color:'+color+'">'+fix(b)+'</b></span></div>';
+ }).join("");
+ return '<h3>六条直径 · 原比例实测</h3><div class="legend"><span><i class="key" style="background:#899fb4"></i>初测</span><span><i class="key"></i>复测合格</span><span><i class="key" style="background:#c15d2a"></i>复测超差</span><span>虚线 0.16</span></div>'+bars
+ +'<details><summary>初测 12 点读数 · 绿色为 PLC 推点</summary><div class="points">'
+ +p.map((v,i)=>'<span class="'+(i===x.pos-1?"push":"")+'"><em>P'+(i+1)+'</em>'+fix(v)+'</span>').join("")+'</div></details>';
+}
+function drawDetail(x){
+ selected=x;
+ for(const el of document.querySelectorAll(".entry")) el.setAttribute("aria-pressed",String(Number(el.dataset.id)===x.case_no));
+ const g=options.get(x.case_no)||[], picked=g.find(o=>o.proposed===x.chosen_value);
+ const selectedTag=triple(x)?"三种方法同值":agrees(x)?"两种方法同值":action(x)?"离线候选":"保留原比例";
+ const title='<div class="between"><h2>样本 #'+x.case_no+'　'+x.pos+' 号点</h2>'+tag(selectedTag,!action(x))+'</div>'
+ +'<p class="muted">'+esc(x.measured)+' · 厂别 '+x.factory+' · 初始最大差 '+fix(x.df)+' · '+slots[x.part]+'</p>';
+ const boxes=[["原比例 · 已执行",x.ratio,x.value],["工况筛选后",x.chosen_ratio,x.chosen_value],["同点近期法",x.recent_ratio,x.recent]];
+ const detail='<div class="detail">'+boxes.map(([t,r,v])=>'<div><span>'+t+'</span><b>'+fix(r)+'</b><span>修正值 '+v+'</span></div>').join("")+'</div>';
+ const whyText=action(x)?("初筛首选 "+fix(x.explore_ratio)+"，复核后选 "+fix(x.chosen_ratio)+"。该档有 "+picked.near_alt+" 颗相似历史，来自 "+picked.days_alt+" 天。原比例有 "+picked.near_original+" 颗，来自 "+picked.days_original+" 天。")
+  :("保留原比例。"+why[x.reason]+"。"+(review(x)?"初筛的 "+fix(x.explore_ratio)+" 未通过相似工况复核。":""));
+ const audit='<h3>可选修正值与判断依据</h3>'+(g.length?table(["候选比例","指令","相似数 / 天","支持票","六向分数变化","筛选结果"],g.map(o=>[fix(o.alt),o.proposed,o.near_alt+" / "+o.days_alt,o.votes+" / 6",fix(o.joint_alt-o.joint,3),why[o.guard]]),(_,i)=>g[i].proposed===x.chosen_value)
+ +note("绿色行是选中的候选。候选需通过支持票、风险、六向改善、历史相似度等检查。六向分数变化仅供排序，不能视为真实合格率提升。")
+ +'<details><summary>展开近期响应和工况依据</summary>'
+ +table(["比例","同档历史","两档同日数","有效邻居","近期原分","近期新分","最小增分","近期符合","跨线分","跨线符合"],g.map(o=>[fix(o.alt),o.support,o.common_days,fix(o.effective_n,1),fix(o.recent_base,3),fix(o.recent_alt,3),fix(o.worst_gain,3),o.recent_ok?"是":"否",fix(o.cross_score,3),o.benefit_ok?"是":"否"]))
+ +note("三个斜率假设中，最小增分至少 0.02，平均超差下降，反向风险不超过 0.05。有效邻居不足 15 时给中性分，不作为近期候选。跨线法进一步扣除可能损失和波动，要求至少有一个相似工况共同日。")+'</details>':note("原比例和候选比例均需有至少 10 颗、2 个自然日的历史。修正值不得相同，变化不超过原指令 15%。"));
+ const cross=note("独立对照 · 跨线收益法选 "+fix(x.benefit_ratio)+"，修正值 "+x.benefit+"。"+(picked&&picked.common_days===0?"严格法两档的相似样本来自不同日期，需警惕跨期变化。":""));
+ $("detail").innerHTML=title+detail+msg(whyText,!action(x))+cross+note("原比例实测为 "+result[x.actual_outcome]+"。换比例后的真实结果未知。")+dimensions(x)+audit;
+}
+renderSummary();renderWhy();renderCompare();renderCases();renderSim();
+</script>
+</body>
+</html>

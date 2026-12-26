@@ -43,7 +43,7 @@ def paired(rows):
     return a
 
 
-def build_samples(rows):
+def build_samples(rows, *, include_key=False):
     a = paired(rows)
     rules = [
         ("before_start", a.time >= START),
@@ -62,7 +62,8 @@ def build_samples(rows):
     for name, ok in rules:
         counts[name] = int((keep & ~ok).sum())
         keep &= ok
-    a = a.loc[keep].sort_values("time", kind="stable").reset_index(drop=True)
+    # 多推研究只在内存中用匿名分组键关联后续记录，原有单推快照的列保持不变。
+    a = a.loc[keep].sort_values("time", kind="stable").reset_index(drop=not include_key)
     a["y"] = (a.post <= LIMIT).astype(int)
     a["outcome"] = np.select(
         [a.y == 1, a.residual > LIMIT, a.residual < -LIMIT],
